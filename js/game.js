@@ -956,9 +956,20 @@ async function sbMarkSeen(userId,questionId){
 // answers are Japanese names ("Bakugou" = "Bakugo"). Everywhere else it would let English
 // misspellings through ("For" for "Four", "God" for "Good"), so other questions list their
 // spelling variants as aliases instead.
+// mp_match_answer's p_fold / p_lead flags are the SQL side of answerFoldsVowels /
+// answerStripsLeadWords below; mp_submit_answer sets them from the question's format.
 function answerFoldsVowels(qData){
   if(qData&&qData.format)return qData.format==='char';
   return typeof selectedFormat!=='undefined'&&(selectedFormat==='char'||selectedFormat==='char-mc');
+}
+// Leading-word stripping (owner 2026-11-29) runs only on typed text questions: a leading
+// "to", "a", "an" or "the" is ignored, so "the zoo" = "Zoo" and "to catch a cold" = "Catch a
+// cold". Only a word followed by a space is dropped ("A-Rank" keeps its A), several in a row
+// go ("To the sea" = "sea"), and an answer that is only that word is never emptied. Names,
+// scenes and pictures keep exact matching and rely on their hand-written aliases.
+function answerStripsLeadWords(qData){
+  if(qData&&qData.format)return qData.format==='type';
+  return typeof selectedFormat!=='undefined'&&selectedFormat==='type';
 }
 function answerMatch(userInput,qData){
   const normalize=s=>String(s??'').toLowerCase().trim().replace(/-/g,' ').replace(/[^a-z0-9\s]/gi,'').replace(/\s+/g,' ').trim();
@@ -972,7 +983,13 @@ function answerMatch(userInput,qData){
   if(!userN)return null;
   const userR=deRomanize(userInput);
   const userO=nameOrderKey(userInput);
-  const hits=list=>list.some(a=>a&&(normalize(a)===userN||deRomanize(a)===userR||nameOrderKey(a)===userO));
+  // Plain match first; on typed text questions, also compare with leading to/a/an/the removed
+  const lead=answerStripsLeadWords(qData);
+  const stripLead=s=>String(s??'').trim().replace(/^((to|a|an|the)\s+)+(?=\S)/i,'');
+  const userSN=lead?normalize(stripLead(userInput)):null;
+  const userSO=lead?nameOrderKey(stripLead(userInput)):null;
+  const hits=list=>list.some(a=>a&&(normalize(a)===userN||deRomanize(a)===userR||nameOrderKey(a)===userO
+    ||(lead&&(normalize(stripLead(a))===userSN||nameOrderKey(stripLead(a))===userSO))));
   const canonical=qData.options?qData.options[qData.answer]:(qData.answer||'');
   if(hits([...(Array.isArray(qData.aliases)?qData.aliases:[]),canonical]))return{text:canonical,alt:false};
   if(qData.options)return null; // alt answers only apply to typed questions
