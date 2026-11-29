@@ -259,7 +259,6 @@ function restyleTypeWell(){
   wrap.append(row,second);
   input.addEventListener('input',()=>{count.textContent=input.value.length+' / 40';});
   input.addEventListener('keydown',e=>{if(e.key==='Enter')checkTypeAnswer();});
-  const note=document.getElementById('qFuzzyNote');if(note)note.style.display='';
   setTimeout(()=>input.focus(),0);
 }
 
@@ -288,7 +287,6 @@ function resolveTypeField(correct,canonical,typed){
   }
   const submit=document.getElementById('typeSubmitBtn');
   if(submit){submit.innerHTML='NEXT <i class="ti ti-chevron-right" style="font-size:18px"></i>';submit.onclick=()=>nextQuestion();submit.disabled=false;}
-  const note=document.getElementById('qFuzzyNote');if(note)note.style.display='none';
 }
 
 /* ── wrappers around the existing game functions ── */
@@ -301,7 +299,6 @@ function resolveTypeField(correct,canonical,typed){
     const fb=document.getElementById('qCardFeedback');
     if(fb){fb.style.display='none';fb.className='q-feedback';}
     const nb=document.getElementById('qNextBar');if(nb)nb.style.display='none';
-    const note=document.getElementById('qFuzzyNote');if(note)note.style.display='none';
     const r=_showQuestion.apply(this,arguments);
     restyleTypeWell();
     document.getElementById('questionText')?.classList.toggle('under-image',!!(qData&&qData.media_url));
