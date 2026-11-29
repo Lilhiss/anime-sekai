@@ -56,11 +56,12 @@ function pfAgo(h){
 function pfBars(list){const top=list[0].games||1;return list.map((t,i)=>'<div class="pf-bar"><span style="width:'+Math.round((t.games||top)/top*100)+'%"></span><div><b>'+(i+1)+'</b><em>'+pfEsc(t.name||t)+'</em>'+(t.games?'<i>'+t.games+' games</i>':'')+'</div></div>').join('');}
 function pfContrib(username,cb){
   if(!username||typeof SUPABASE_URL==='undefined')return;
-  fetch(SUPABASE_URL+'/rest/v1/questions?select=topic_value&status=eq.approved&submitted_by=eq.'+encodeURIComponent(username),{headers:{apikey:SUPABASE_ANON,Authorization:'Bearer '+SUPABASE_ANON}})
+  fetch(SUPABASE_URL+'/rest/v1/rpc/player_contrib',{method:'POST',headers:{apikey:SUPABASE_ANON,Authorization:'Bearer '+SUPABASE_ANON,'Content-Type':'application/json'},body:JSON.stringify({p_username:username})})
     .then(r=>r.ok?r.json():[]).then(rows=>{
-      if(!Array.isArray(rows)||!rows.length)return;
-      const tp=new Set(rows.map(r=>r.topic_value).filter(Boolean)).size;
-      cb(rows.length+' question'+(rows.length===1?'':'s')+(tp?' · '+tp+' topic'+(tp===1?'':'s'):'')+' in the pool');
+      const n=Array.isArray(rows)&&rows[0]?Number(rows[0].n)||0:0;
+      if(!n)return;
+      const tp=Number(rows[0].topics)||0;
+      cb(n+' question'+(n===1?'':'s')+(tp?' · '+tp+' topic'+(tp===1?'':'s'):'')+' in the pool');
     }).catch(()=>{});
 }
 const PF_MODE={race:['Score Race','🏁'],classic:['Classic','🎮'],survival:['Survival','❤️'],potato:['Hot Potato','🥔'],daily:['Daily Quiz','📅']};

@@ -1448,16 +1448,15 @@ async function sqLoadTopics(){
   if(sqTopicCache) return;
   if(SUPABASE_URL.includes('YOUR_PROJECT')){sqTopicCache=[];return;}
   try{
-    const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/questions?select=topic_value&status=eq.approved&topic_type=eq.anime`,
-      {headers:{'apikey':SUPABASE_ANON,'Authorization':`Bearer ${SUPABASE_ANON}`}}
-    );
+    // question_counts() returns one row per topic + format; the table itself is admin-only
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/question_counts`,{method:'POST',
+      headers:{'apikey':SUPABASE_ANON,'Authorization':`Bearer ${SUPABASE_ANON}`,'Content-Type':'application/json'},body:'{}'});
     const rows = await res.json();
     // Tally counts per topic_value
     const map = {};
     (Array.isArray(rows)?rows:[]).forEach(r=>{
-      if(!r.topic_value)return;
-      map[r.topic_value]=(map[r.topic_value]||0)+1;
+      if(!r.topic_value||r.topic_type!=='anime')return;
+      map[r.topic_value]=(map[r.topic_value]||0)+(Number(r.n)||0);
     });
     sqTopicCache = Object.entries(map)
       .map(([topic_value,count])=>({topic_value,count}))

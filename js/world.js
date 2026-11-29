@@ -120,9 +120,9 @@ window.addEventListener('sekai-globe-drag',function(){var st=document.getElement
 window.wtLoadSamples=async function(){
   if(window._wtSamples||typeof sb==='undefined'||!sb)return;window._wtSamples=true;
   const pick=a=>a&&a.length?a[Math.floor(Math.random()*a.length)]:null;
-  const get=async(f,media)=>{try{let q=sb.from('questions').select('question,options,answer,media_url').eq('status','approved').eq('format',f);if(media)q=q.not('media_url','is',null);const{data}=await q.order('id',{ascending:true}).limit(1);return data&&data[0]||null;}catch(e){return null;}};
-  const goku=async()=>{try{const{data}=await sb.from('questions').select('media_url').eq('status','approved').eq('format','char').ilike('answer','%goku%').not('media_url','is',null).order('id',{ascending:true}).limit(1);return data&&data[0]||null;}catch(e){return null;}};
-  const [mc,ty,ch]=await Promise.all([get('mc'),get('type'),goku()]);
+  // home_samples() returns one MC row (question + options) and one typed row (question only)
+  let rows=[];try{const{data}=await sb.rpc('home_samples');rows=Array.isArray(data)?data:[];}catch(e){}
+  const mc=rows.find(r=>r.format==='mc')||null, ty=rows.find(r=>r.format==='type')||null;
   const set=(id,v)=>{const el=document.getElementById(id);if(el&&v)el.textContent=v;};
   if(mc){let o=mc.options;if(typeof o==='string'){try{o=JSON.parse(o)}catch(e){o=null}}
     if(Array.isArray(o)&&o.length>=4){set('wtQmcText',mc.question);o.slice(0,4).forEach((t,i)=>set('wtQmcA'+i,typeof t==='string'?t:(t&&(t.text||t.label))||''));}}
@@ -336,11 +336,11 @@ async function crdLoadWriters(){
   if(crdLoading)return;
   crdLoading=true;crdRenderWriters();
   try{
-    const r=await fetch(`${SUPABASE_URL}/rest/v1/questions?select=submitted_by&status=eq.approved&submitted_by=not.is.null`,{headers:{apikey:SUPABASE_ANON,Authorization:'Bearer '+SUPABASE_ANON}});
+    const r=await fetch(`${SUPABASE_URL}/rest/v1/rpc/question_writers`,{method:'POST',headers:{apikey:SUPABASE_ANON,Authorization:'Bearer '+SUPABASE_ANON,'Content-Type':'application/json'},body:'{}'});
     const rows=r.ok?await r.json():null;
     if(Array.isArray(rows)){
       const m={};
-      rows.forEach(x=>{const n=String(x.submitted_by||'').trim();if(n&&!CRD_SKIP.includes(n.toLowerCase()))m[n]=(m[n]||0)+1;});
+      rows.forEach(x=>{const n=String(x.submitted_by||'').trim();if(n&&!CRD_SKIP.includes(n.toLowerCase()))m[n]=(m[n]||0)+(Number(x.n)||0);});
       crdWriters=Object.entries(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
     }
   }catch(e){}
