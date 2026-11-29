@@ -847,18 +847,22 @@ body.on-auth .scene{height:100vh;overflow:hidden}
   #page-auth .au-pfp{gap:14px}
 }
 
-/* §7.1 SCENE — still fills the panel, question welded to its bottom edge */
+/* §7.1 SCENE — question strip on top, still fills the middle, answer bar below (page order) */
 .quiz-stage.fmt-scene .q-panel{padding:0;gap:0;justify-content:stretch;border-width:4px;
   box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 40%,transparent),0 8px 0 var(--bg),0 0 44px color-mix(in srgb,var(--accent) 18%,transparent)}
-.quiz-stage.fmt-scene #qImageWrap{order:1;flex:1;min-height:0;background:#242236}
-.quiz-stage.fmt-scene #qImage{object-fit:cover}
+/* The panel only takes the space left on screen and the still is laid over its box, so a wide
+   still can't make the card taller than the window; contain shows the whole frame */
+.quiz-stage.fmt-scene .q-panel{flex:1 1 0;min-height:0}
+.quiz-stage.fmt-scene #qImageWrap{flex:1;min-height:0;background:#242236}
+.quiz-stage.fmt-scene #qImage{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 /* Text question with a picture: a modest, fixed-height image so the question and answers stay on screen */
 .quiz-stage.fmt-img #qImageWrap,#mpQuizStage.fmt-img #mpQImageWrap{flex:0 0 auto;height:clamp(140px,28vh,260px);background:transparent}
 /* no tinted band behind a Text question's picture; outranks the panel tint rule above */
 body .quiz-stage.fmt-img .q-panel #qImageWrap,body #mpQuizStage.fmt-img .q-panel #mpQImageWrap{background:transparent}
 .quiz-stage.fmt-img #qImage,#mpQuizStage.fmt-img #mpQImage{width:100%;height:100%;object-fit:contain}
-.quiz-stage.fmt-scene .q-text{order:2;flex:none;width:100%;max-width:none;background:var(--bg);border-top:3px solid var(--accent);padding:14px 28px;font-size:34px;line-height:1.1;text-shadow:none}
-.quiz-stage.fmt-scene .used-chips{order:3;flex:none;width:100%;background:var(--bg);padding:0 28px 12px;text-align:center}
+/* question sits straight on the card (no band of its own), in the panel's normal dark text */
+.quiz-stage.fmt-scene .q-text{flex:none;width:100%;max-width:none;padding:14px 28px;font-size:34px;line-height:1.1;text-shadow:none}
+.quiz-stage.fmt-scene .used-chips{flex:none;width:100%;padding:0 28px 12px;text-align:center}
 .quiz-stage.fmt-scene .answers{grid-template-columns:repeat(4,minmax(0,1fr))}
 .quiz-stage.fmt-scene .ans{flex-direction:column;align-items:center;gap:7px;text-align:center}
 .quiz-stage.fmt-scene:has(.q-players:not(.hidden)) .answers{grid-template-columns:1fr 1fr}
@@ -998,9 +1002,9 @@ body.on-mp-quiz .scene,body.on-mp-results .scene{height:100vh;overflow:hidden}
 #mpQuizStage .q-text{text-align:center;margin:0 auto}
 /* §7.1 scene */
 #mpQuizStage.fmt-scene .q-panel{padding:0;gap:0;justify-content:stretch}
-#mpQuizStage.fmt-scene #mpQImageWrap{order:1;background:#242236}
-#mpQuizStage.fmt-scene #mpQImage{object-fit:cover}
-#mpQuizStage.fmt-scene #mpQuestionArea{order:2;width:100%;background:var(--bg);border-top:3px solid var(--accent);padding:12px 24px}
+#mpQuizStage.fmt-scene #mpQImageWrap{background:#242236}
+#mpQuizStage.fmt-scene #mpQImage{object-fit:contain}
+#mpQuizStage.fmt-scene #mpQuestionArea{width:100%;padding:12px 24px}
 #mpQuizStage.fmt-scene .q-text{font-size:30px;line-height:1.1;text-shadow:none;max-width:none}
 /* §7.2 character — question top-left, 3:4 crop centred */
 #mpQuizStage.fmt-char .q-panel{align-items:stretch;justify-content:flex-start;gap:14px;padding:36px 28px 24px}
