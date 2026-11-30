@@ -173,6 +173,13 @@ async function rtJoinLobby(code){
       body:JSON.stringify({lobby_id:lobby.id,user_id:uid,username:currentUser,color:pfPairLead(),is_host:false,score:0,lives:3})
     });
     if(!joinRes.ok && joinRes.status !== 409){showErr('lobbyJoinErr','lobbyJoinErrMsg','Could not join. Please try again.');return false;}
+    // The insert above keeps an existing seat as it was. A player who quit a game (seat marked
+    // connected=false) and comes back must count as here again, or the server treats them as
+    // away: in Hot Potato every one of their turns would explode.
+    await fetch(`${SUPABASE_URL}/rest/v1/lobby_players?lobby_id=eq.${lobby.id}&user_id=eq.${uid}`,{
+      method:'PATCH',headers:{'apikey':SUPABASE_ANON,'Authorization':`Bearer ${token}`,'Content-Type':'application/json','Prefer':'return=minimal'},
+      body:JSON.stringify({connected:true})
+    }).catch(()=>{});
   }catch(e){showErr('lobbyJoinErr','lobbyJoinErrMsg','Could not join. Please try again.');return false;}
   // Status check: the lookup above now accepts 'active' lobbies too, so this
   // covers two cases at once — (a) the lobby was already active when we looked
