@@ -18,7 +18,7 @@ let mpSrvSending=false;      // an answer is on its way
 let mpSrvWatchTimer=null;
 
 function mpSrvMode(){
-  return lobbyMode==='race'||lobbyMode==='classic'||lobbyMode==='survival'||lobbyMode==='slowreveal';
+  return lobbyMode==='race'||lobbyMode==='classic'||lobbyMode==='survival'||lobbyMode==='slowreveal'||lobbyMode==='potato';
 }
 function mpSrvNow(){return Date.now()+mpSrvOffset;}
 function mpSrvResetGame(){
@@ -30,7 +30,8 @@ async function mpSrvStart(startingLives){
   mpSrvResetGame();
   const topics=lobbyIsGeneral?[]:(lobbyTopics||[]).filter(t=>t&&t.name).map(t=>({type:t.type||'anime',name:t.name}));
   const cfg={mode:lobbyMode,format:lobbyFormat,topics,time_limit:raceTimeLimit,
-    q_cap:lobbyMode==='survival'?survivalQuestionLimit:selectedQuestionLimit,race_target:mpRaceTarget,target:srTargetScore};
+    q_cap:lobbyMode==='survival'?survivalQuestionLimit:selectedQuestionLimit,race_target:mpRaceTarget,target:srTargetScore,
+    fuse_min:hpFuseMin,fuse_max:hpFuseMax,order:Array.isArray(hpTurnOrder)?hpTurnOrder:[]};
   const{data,error}=await sb.rpc('mp_srv_start',{p_lobby_id:currentLobbyId,p_cfg:cfg,p_starting_lives:startingLives});
   if(error||!data||!data.ok){console.error('mp_srv_start failed',error||data);return false;}
   if(data.state)mpSrvApply(data.state);
@@ -93,6 +94,8 @@ function mpSrvApply(st){
     if(st.cfg.q_cap){if(lobbyMode==='survival')survivalQuestionLimit=st.cfg.q_cap;else selectedQuestionLimit=st.cfg.q_cap;}
   }
   mpSrvSyncPlayers(st.players);
+  // Hot Potato: the server's turn order and holder drive hpActivePlayer() and the turn banner
+  if(st.hp&&Array.isArray(st.hp.order)&&st.hp.order.length){hpTurnOrder=st.hp.order;if(typeof st.hp.idx==='number')hpActiveIdx=st.hp.idx;}
   const onQuiz=document.getElementById('page-mp-quiz')?.classList.contains('active');
   if(st.game_over){
     if(!mpSrvEnded&&(onQuiz||lobbyInGame)){
@@ -117,7 +120,8 @@ function mpSrvPhaseRank(p){return p==='countdown'?0:p==='question'?1:p==='reveal
 
 function mpSrvShowQuestion(st){
   clearInterval(mpAutoNextInterval);
-  mpResetRoundState({qIndex:st.q_index-1,hpActiveIdx:0,mpTiebreakerPlayers:Array.isArray(st.tiebreak_names)?st.tiebreak_names:[]});
+  // hpActiveIdx comes from the server (Hot Potato's holder); 0 would hand the turn to the first player
+  mpResetRoundState({qIndex:st.q_index-1,hpActiveIdx:st.hp&&typeof st.hp.idx==='number'?st.hp.idx:0,mpTiebreakerPlayers:Array.isArray(st.tiebreak_names)?st.tiebreak_names:[]});
   document.getElementById('mpQCardFeedback').style.display='none';
   const rw=document.getElementById('mpReportWrap');if(rw)rw.style.display='none';
   const an=document.getElementById('mpAutoNext');if(an)an.textContent='';
@@ -129,7 +133,8 @@ function mpSrvShowQuestion(st){
   currentQData=Object.assign({},st.current_question);
   // The timer bar follows the server clock, so a tab that shows the question late is not given extra time
   mpSrvQStart=st.question_started_at?Date.parse(st.question_started_at)-mpSrvOffset:null;
-  mpShowQuestion(currentQData,null);
+  // Hot Potato's fuse is secret and lives on the server; the local timer must never end the turn
+  mpShowQuestion(currentQData,lobbyMode==='potato'?9999:null);
   // Players the server already counts as answered (e.g. this tab rejoined after answering)
   const me=(st.players||[]).find(p=>p.user_id===currentUserId);
   if(me&&me.answered){answered=true;mpSrvLockInputs();}
@@ -159,6 +164,7 @@ function mpSrvReveal(st){
     if(opts[rv.answer_idx])opts[rv.answer_idx].classList.add('correct');
   }
   const mine=mpSrvMine&&mpSrvMine.q===st.q_index?mpSrvMine:null;
+  if(lobbyMode==='potato'&&rv.hp){mpSrvHpReveal(st,rv,mine,last);return;}
   const blocked=mpTiebreakerPlayers.length>0&&!mpTiebreakerPlayers.includes(currentUser);
   // Spectators (tiebreak, or already out when the question started) were marked answered when it
   // was shown; anyone else without a final answer ran out of time, even if this reveal just put them out
@@ -276,12 +282,17 @@ async function mpSrvCheckTypeAnswer(){
     last.userAns=userAns;last.correct=true;if(data.matched_alt&&data.matched)last.correctAns=data.matched;
     mpSrvMine={q,correct:true,userAns};
     lastPtsEarned=data.points||0;if(typeof data.new_score==='number')score=data.new_score;
-    mpShowFeedback(true,data.answer_text||data.matched||userAns,userAns,null,null,false,null,true);
-    mpSyncFeedbackScore(true,userAns);
+    const hpNext=lobbyMode==='potato'?(hpPeekNextPlayer()?.name||null):null;
+    if(lobbyMode==='potato'){
+      document.body.classList.remove('hp-my-turn');
+      const h=hpHistory[hpHistory.length-1];if(h){h.userAns=userAns;h.correct=true;}
+    }
+    mpShowFeedback(true,data.answer_text||data.matched||userAns,userAns,null,lobbyMode==='potato'?currentUser:null,false,hpNext,true);
+    mpSyncFeedbackScore(true,userAns,hpNext);
     renderMPHUD();
     return;
   }
-  if(data.reason==='round_over'||data.reason==='stale_question'||data.reason==='not_playing'||data.reason==='not_in_tiebreak'){
+  if(data.reason==='round_over'||data.reason==='stale_question'||data.reason==='not_playing'||data.reason==='not_in_tiebreak'||data.reason==='not_your_turn'){
     mpSrvLockInputs();return;
   }
   // Wrong: same retry feel as before, now checked by the server
@@ -446,4 +457,34 @@ function mpSrvSrAnswer(){
     // The verdict arrives for everyone as srv_state; only a failed call needs handling here
     if(error||!data){input.classList.remove('sending');input.disabled=false;if(btn)btn.disabled=false;}
   },()=>{mpSrvSending=false;input.classList.remove('sending');input.disabled=false;if(btn)btn.disabled=false;});
+}
+
+// ── Hot Potato (phase 4) ──────────────────────────────────────
+// The server passes the potato, keeps the secret fuse and takes the life when it blows.
+// rv.hp = {holder, correct, next}: who held it, whether they got it, who holds it next.
+function mpSrvHpReveal(st,rv,mine,last){
+  const h=rv.hp,isMe=h.holder===currentUser,ans=rv.answer_text;
+  answered=true;
+  // Recap row for this turn, on every tab (the holder's own typed answer is kept when we have it)
+  const hl=hpHistory[hpHistory.length-1];
+  if(hl){hl.correctAns=ans;if(h.correct){hl.correct=true;if(!hl.userAns)hl.userAns=ans;}else{hl.userAns='(timed out)';hl.correct=false;}}
+  if(isMe&&last&&!h.correct){last.userAns='(timed out)';last.correct=false;}
+  document.body.classList.remove('hp-my-turn');
+  if(h.correct){
+    if(isMe&&mine&&mine.correct)mpSrvRenderAnswer(ans); // feedback already showed when they answered
+    else mpShowFeedback(true,ans,null,null,h.holder,true,h.next||null);
+  } else {
+    // Boom: red flash and shake for everyone, then the answer
+    const vig=document.getElementById('hpMissVignette');
+    if(vig){vig.classList.remove('active');void vig.offsetWidth;vig.classList.add('active');setTimeout(()=>vig.classList.remove('active'),460);}
+    const card=document.querySelector('#page-mp-quiz .q-card');
+    if(card){card.classList.add('shake');setTimeout(()=>card.classList.remove('shake'),420);}
+    if(!isMe)sfxWrong();
+    // A player who left still takes their turns: the potato blows at once and costs them a life
+    const title=h.away?h.holder+' is away. The potato exploded!':isMe?"Boom! Time's up!":h.holder+"'s potato exploded!";
+    mpShowFeedback(false,ans,'(timed out)',title,h.holder,true,h.next||null);
+  }
+  if(rv.voided)mpSrvShowVoid(st);
+  else mpSrvNextLabel(st,!!rv.last);
+  if(isHost)lobbyPlayers.forEach(p=>{mpRollingWindowRecord(p.name,mpFlagsThisQuestion.has(p.name)?'flagged':'null');});
 }

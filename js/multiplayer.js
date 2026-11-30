@@ -677,8 +677,8 @@ function rtSubscribe(lobbyId){
     // (that's how the wrong/timeout case already stays in sync across clients), but if
     // we don't clear it now, a spectator whose own timer hasn't reached zero yet could
     // fire a stale timeout — and a duplicate life loss — a moment after the correct
-    // answer already resolved the round.
-    if(lobbyMode==='potato'){
+    // answer already resolved the round. (Server-run games reveal through srv_state instead.)
+    if(lobbyMode==='potato'&&!mpSrvMode()){
       clearInterval(timerInterval);
       mpCancelBackup(mpActiveFuseBackupId);
       // Sync this round into hpHistory for spectating clients — the active player's own
