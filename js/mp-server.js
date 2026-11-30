@@ -1,4 +1,5 @@
-// Server-driven multiplayer (2026-11-30, phase 1: Classic, Score Race, Survival on text formats).
+// Server-driven multiplayer (2026-11-30): Classic, Score Race and Survival on every format,
+// character multiple choice included (phase 2: the server builds those 4 options itself).
 // The database runs these games: mp_tick() (every second) and mp_submit_answer() pick questions,
 // keep the clock, grade answers, reveal them and end the game, then announce each change on the
 // lobby channel as 'srv_state'. Browsers only show that state and send answers. The answer is
@@ -17,7 +18,7 @@ let mpSrvSending=false;      // an answer is on its way
 let mpSrvWatchTimer=null;
 
 function mpSrvMode(){
-  return (lobbyMode==='race'||lobbyMode==='classic'||lobbyMode==='survival')&&selectedFormat!=='char-mc';
+  return lobbyMode==='race'||lobbyMode==='classic'||lobbyMode==='survival';
 }
 function mpSrvNow(){return Date.now()+mpSrvOffset;}
 function mpSrvResetGame(){
@@ -156,13 +157,15 @@ function mpSrvReveal(st){
   }
   const mine=mpSrvMine&&mpSrvMine.q===st.q_index?mpSrvMine:null;
   const blocked=mpTiebreakerPlayers.length>0&&!mpTiebreakerPlayers.includes(currentUser);
-  const out=lobbyMode==='survival'&&lobbyPlayers.find(p=>p.name===currentUser)?.eliminated&&!mine;
+  // Spectators (tiebreak, or already out when the question started) were marked answered when it
+  // was shown; anyone else without a final answer ran out of time, even if this reveal just put them out
+  const spectating=blocked||(answered&&mpSrvTimedOut!==st.q_index);
   if(mine&&mine.correct){
     // Feedback already showed at answer time; refresh the card so it lists every accepted answer
     mpSrvRenderAnswer(rv.answer_text);
   } else if(mine){
     mpShowFeedback(false,rv.answer_text,mine.userAns,null,null,false,null,true);
-  } else if(blocked||out||mpSrvTimedOut!==st.q_index&&answered){
+  } else if(spectating){
     mpShowFeedback(false,rv.answer_text,null,'The answer','​',true);
   } else {
     answered=true;

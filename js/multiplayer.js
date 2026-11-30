@@ -724,7 +724,7 @@ function rtSubscribe(lobbyId){
       mpCancelBackup(mpActiveFuseBackupId);
       mpStartAutoNext(mpRpcAdvanceAndBroadcast,true);
     }
-    if(isHost&&!useRpc){
+    if(isHost&&!useRpc&&!mpSrvMode()){
       const activePlayers=isHP
         ?[hpActivePlayer()]  // HP: only the active player needs to answer
         :lobbyPlayers.filter(lp=>!lp.eliminated&&!lp.quit);
