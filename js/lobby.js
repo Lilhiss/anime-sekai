@@ -1508,8 +1508,15 @@ async function startLobbyGame(){
   // Awaited before anything below reads that state, so the very first
   // mp_advance_question call of a new game never mistakes leftover state from
   // the last one for "already advanced".
-  const{error:resetError}=await sb.rpc('mp_reset_lobby_progression',{p_lobby_id:currentLobbyId,p_starting_lives:startingLives});
-  if(resetError)console.error('mp_reset_lobby_progression failed — proceeding anyway, same risk as before this existed:',resetError);
+  // Classic/Score Race/Survival (text formats) are run by the server (mp-server.js): it
+  // resets the lobby, then picks question 1 when the countdown ends. Other modes reset here.
+  const srv=rtChannel&&mpSrvMode();
+  if(srv){
+    if(!await mpSrvStart(startingLives)){lobbyInGame=false;showLobbyToast('⚠️ Couldn\'t start the game. Try again.','danger');return;}
+  } else {
+    const{error:resetError}=await sb.rpc('mp_reset_lobby_progression',{p_lobby_id:currentLobbyId,p_starting_lives:startingLives});
+    if(resetError)console.error('mp_reset_lobby_progression failed — proceeding anyway, same risk as before this existed:',resetError);
+  }
   rtSetLobbyStatus('active');
   document.getElementById('mpHudLabel').textContent=fmtLabels[selectedFormat]+' · '+lobbyModeLabel(selectedMode);
   document.getElementById('mpQBadge').textContent=fmtLabels[selectedFormat]+' · '+lobbyModeLabel(selectedMode);
@@ -1523,6 +1530,8 @@ async function startLobbyGame(){
     const hpFirstHolder=lobbyMode==='potato'?(hpTurnOrder[0]||lobbyPlayers[hpActiveIdx]?.name):null;
     if(lobbyMode==='slowreveal'){
       mpShowCountdown(()=>{_origGoStep('mp-quiz');mpResetQuestionCard();renderMPHUD();srHostFetchAndBroadcast();},hpFirstHolder);
+    } else if(srv){
+      mpShowCountdown(()=>{_origGoStep('mp-quiz');mpResetQuestionCard();renderMPHUD();mpSrvAfterCountdown();},hpFirstHolder);
     } else {
       mpShowCountdown(()=>{_origGoStep('mp-quiz');mpResetQuestionCard();renderMPHUD();mpHostFetchAndBroadcast();},hpFirstHolder);
     }
@@ -2104,7 +2113,7 @@ function mpShowQuestion(qData,hpFuse){
     clearInterval(timerInterval);
     if(isBlocked){
       // Spectating a tiebreaker — show timer bar draining but don't fire mpTimeOut
-      timeLeft=questionTimeLimit;questionStartTime=Date.now();
+      timeLeft=questionTimeLimit;questionStartTime=(mpSrvMode()&&mpSrvQStart)?Math.min(Date.now(),mpSrvQStart):Date.now();
       const mpBar=document.getElementById('mpTimerBar');mpRailTick(100,null);
       timerInterval=setInterval(()=>{
         timeLeft=Math.max(0,questionTimeLimit-(Date.now()-questionStartTime)/1000);
@@ -2122,7 +2131,7 @@ function mpShowQuestion(qData,hpFuse){
       if(me){me.roundAnswered=true;me.roundCorrect=false;me.roundPts=0;}
       if(rtChannel)rtChannel.send({type:'broadcast',event:'answer_submitted',payload:{name:currentUser,score:score,lives:lives,eliminated:true,roundAnswered:true,roundCorrect:false,roundPts:0,roundElapsed:0}});
       // Still drain the timer bar visually so the UI doesn't look frozen
-      timeLeft=questionTimeLimit;questionStartTime=Date.now();
+      timeLeft=questionTimeLimit;questionStartTime=(mpSrvMode()&&mpSrvQStart)?Math.min(Date.now(),mpSrvQStart):Date.now();
       const mpBar=document.getElementById('mpTimerBar');mpRailTick(100,null);
       timerInterval=setInterval(()=>{
         timeLeft=Math.max(0,questionTimeLimit-(Date.now()-questionStartTime)/1000);
@@ -2133,13 +2142,15 @@ function mpShowQuestion(qData,hpFuse){
       return;
     }
     questionStartTime=Date.now();
+    // Server-run games: the bar follows the server's start time, so a late tab gets no extra time
+    if(mpSrvMode()&&mpSrvQStart)questionStartTime=Math.min(Date.now(),mpSrvQStart);
     const mpBar=document.getElementById('mpTimerBar');mpRailTick(100,null);
     // Backup trigger — see mpFuseWorker declaration for why this is needed alongside
     // the setInterval below (the interval alone can stall if this tab is backgrounded).
     // Cancelled explicitly the moment the round resolves (see mpCancelBackup call sites)
     // rather than relying solely on the answered/token checks inside the callback.
     mpCancelBackup(mpActiveFuseBackupId);
-    mpActiveFuseBackupId=mpScheduleBackup(Math.ceil(questionTimeLimit*1000)+150,()=>{
+    mpActiveFuseBackupId=mpScheduleBackup(Math.max(0,Math.ceil(questionTimeLimit*1000-(Date.now()-questionStartTime)))+150,()=>{
       if(!answered&&document.getElementById('page-mp-quiz')?.classList.contains('active'))mpTimeOut();
     });
     timerInterval=setInterval(()=>{
@@ -2164,6 +2175,7 @@ function mpShowQuestion(qData,hpFuse){
 }
 
 async function mpAnswerMC(idx,el,qData){
+  if(mpSrvMode())return mpSrvAnswerMC(idx,el,qData); // server checks it (mp-server.js)
   if(answered)return;
   if(mpTiebreakerPlayers.length>0&&!mpTiebreakerPlayers.includes(currentUser))return; // blocked in tiebreaker
   answered=true;answeredQIndex=qIndex;
@@ -2209,6 +2221,7 @@ async function mpAnswerMC(idx,el,qData){
 }
 
 async function mpCheckTypeAnswer(){
+  if(mpSrvMode())return mpSrvCheckTypeAnswer(); // server checks it (mp-server.js)
   if(answered)return;
   if(mpTiebreakerPlayers.length>0&&!mpTiebreakerPlayers.includes(currentUser))return; // blocked in tiebreaker
   const input=document.getElementById('mpTypeInput');
@@ -2307,6 +2320,7 @@ async function mpCheckTypeAnswer(){
 }
 
 function mpTimeOut(){
+  if(mpSrvMode())return mpSrvTimeOut(); // the server ends the round (mp-server.js)
   if(answered){
     // Time's up but we'd already answered. Normally the round resolves when everyone has
     // answered; if someone left or froze mid-question that never happens, so the clock

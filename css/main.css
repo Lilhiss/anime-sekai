@@ -1842,6 +1842,10 @@ button.su-chip-clear:hover{color:#f87171;border-color:#f87171}
 @keyframes shake{0%,100%{transform:translateX(0)}15%{transform:translateX(-6px)}30%{transform:translateX(6px)}45%{transform:translateX(-5px)}60%{transform:translateX(5px)}75%{transform:translateX(-3px)}90%{transform:translateX(3px)}}
 .shake{animation:shake .4s ease}
 .type-input.wrong-attempt{border-color:#f87171;background:#f8717115;}
+/* Server-checked answers (multiplayer): instant "sent" reaction while the verdict is on its way */
+.type-input.sending{animation:ansSent .35s ease;opacity:.7}
+.ans.sent{animation:ansSent .35s ease;outline:3px solid color-mix(in srgb,var(--accent) 70%,transparent);outline-offset:2px}
+@keyframes ansSent{0%{transform:scale(1)}40%{transform:scale(.97)}100%{transform:scale(1)}}
 .type-input-row{display:flex;gap:10px}
 .type-input{flex:1;background:var(--bg3);border:1.5px solid var(--border2);border-radius:10px;padding:12px 14px;color:var(--text);font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;outline:none;transition:border-color .2s}
 .type-input:focus{border-color:var(--accent)}

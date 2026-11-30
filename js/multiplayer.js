@@ -343,6 +343,12 @@ async function rtRejoinActiveLobby(code){
   document.getElementById('mpQLoading').style.display='flex';
   renderMPHUD();
   renderMPScoreboard();
+  // Server-run game: read where the game is straight from the server
+  if(lobby.server_driven&&mpSrvMode()){
+    mpSrvResetGame();mpDbQIndex=0;mpShownDbQIndex=0;
+    mpSrvWatch();mpSrvFetch();
+    return true;
+  }
   // Request a game-state snapshot from the host (Step 4 will handle the response;
   // for now the broadcast is sent so it's ready to be received once Step 4 lands)
   setTimeout(()=>{
@@ -435,6 +441,13 @@ function rtSubscribe(lobbyId){
     // duplicated, out of order, or (with broadcast:{self:true}) echoed back to
     // their own sender. rtRefreshPlayers just ran above, so lobbyPlayers'
     // `eliminated` reflects the server's own bookkeeping, not a client guess.
+    // Server-run game: the row changed, so make sure this tab has the latest state (the
+    // srv_state broadcast normally gets here first; this covers a dropped one).
+    if(payload?.new?.server_driven){
+      const n=payload.new;
+      if(lobbyInGame&&mpSrvMode()&&(!mpSrvLast||n.current_q_index>mpSrvLast.q_index||n.phase!==mpSrvLast.phase||(n.game_over&&!mpSrvLast.game_over)))mpSrvFetch();
+      return;
+    }
     const _pgcUseRpc=(lobbyMode==='race'||lobbyMode==='classic'||lobbyMode==='survival')&&selectedFormat!=='char-mc';
     // Any client may now be the one that actually advances the round — not just the
     // host. mp_advance_question's row lock + p_expected_q_index check means every
@@ -589,7 +602,10 @@ function rtSubscribe(lobbyId){
     if(rtChannel&&currentUser)rtChannel.send({type:'broadcast',event:'countdown_ready',payload:{name:currentUser}});
     // Non-hosts: show countdown while still on lobby page, transition when done
     const hpFirstHolder=payload.mode==='potato'?(hpTurnOrder[0]||lobbyPlayers[hpActiveIdx]?.name):null;
+    mpSrvResetGame();
     mpShowCountdown(()=>{_origGoStep('mp-quiz');mpResetQuestionCard();renderMPHUD();
+      // Server-run game: the server picks question 1 when the countdown ends
+      if(mpSrvMode()){mpSrvAfterCountdown();return;}
       // The host fetches question 1. If it hasn't arrived shortly after the countdown
       // (host dropped right at the start), fetch it ourselves: same one-winner RPC as
       // every later question, so this never double-advances.
@@ -598,7 +614,10 @@ function rtSubscribe(lobbyId){
       }
     },hpFirstHolder);
   });
+  // Server-run games (mp-server.js): every change of question, reveal and game end
+  rtChannel.on('broadcast',{event:'srv_state'},({payload})=>{mpSrvApply(payload);});
   rtChannel.on('broadcast',{event:'question'},({payload})=>{
+    if(mpSrvMode())return; // server-run: questions arrive as srv_state
     // Whichever client just won the round-advance race (host or not) already
     // rendered this locally at the send site — see mpOwnQuestionBroadcastPending.
     const _useRpcQ=(lobbyMode==='race'||lobbyMode==='classic'||lobbyMode==='survival')&&selectedFormat!=='char-mc';
@@ -699,7 +718,7 @@ function rtSubscribe(lobbyId){
     const useRpc=(lobbyMode==='race'||lobbyMode==='classic'||lobbyMode==='survival')&&selectedFormat!=='char-mc';
     // RPC modes: when the last survivor loses their final life, don't wait for the timer
     // or the server's round_resolved signal — stop the clock and wrap up now.
-    if(useRpc&&lobbyInGame&&selectedMode==='survival'&&mpAutoNextFiredForQ!==qIndex&&lobbyPlayers.filter(lp=>!lp.quit).every(lp=>lp.eliminated)){
+    if(useRpc&&!mpSrvMode()&&lobbyInGame&&selectedMode==='survival'&&mpAutoNextFiredForQ!==qIndex&&lobbyPlayers.filter(lp=>!lp.quit).every(lp=>lp.eliminated)){
       mpAutoNextFiredForQ=qIndex;
       clearInterval(timerInterval);
       mpCancelBackup(mpActiveFuseBackupId);
@@ -754,6 +773,7 @@ function rtSubscribe(lobbyId){
     }
   });
   rtChannel.on('broadcast',{event:'next_question'},({payload})=>{
+    if(mpSrvMode())return; // server-run: the server moves the game on
     // Our own echo (RPC winner) — already reset and rendered at the send site.
     if(mpOwnNextQPending){mpOwnNextQPending=false;return;}
     mpResetRoundState(payload);
@@ -795,6 +815,7 @@ function rtSubscribe(lobbyId){
     },1000);
   });
   rtChannel.on('broadcast',{event:'game_ended'},({payload})=>{
+    if(mpSrvMode())return; // server-run: only the server ends the game
     lobbyPlayers=payload.players;mpEndGame();
   });
   rtChannel.on('broadcast',{event:'question_flagged'},({payload})=>{
@@ -807,6 +828,11 @@ function rtSubscribe(lobbyId){
     // If voiding is disabled, the flag is a silent report only — never trigger a void
     if(!voidingEnabled)return;
     const threshold=mpGetVoidThreshold();
+    if(mpFlagsThisQuestion.size>=threshold&&mpSrvMode()){
+      // Server-run: the server rolls scores back and moves on (everyone sees it as srv_state)
+      mpFlagWindowOpen=false;clearTimeout(mpFlagWindowTimer);
+      mpSrvVoid();return;
+    }
     if(mpFlagsThisQuestion.size>=threshold){
       // Threshold met — void the question
       mpFlagWindowOpen=false;clearTimeout(mpFlagWindowTimer);
@@ -829,7 +855,7 @@ function rtSubscribe(lobbyId){
     }
   });
   rtChannel.on('broadcast',{event:'question_voided'},({payload})=>{
-    if(isHost)return; // host already handled it
+    if(isHost||mpSrvMode())return; // host already handled it; server-run games void through srv_state
     lobbyPlayers=payload.players;
     // Revert local score/lives from snapshot
     const mySnap=mpPreVoidSnapshot[currentUser];
@@ -1182,6 +1208,7 @@ function rtSubscribe(lobbyId){
     // must fall through and apply the snapshot like any other rejoiner, or
     // they'd be stuck staring at the loading spinner forever.
     if(isHost&&currentQData)return;
+    if(mpSrvMode())return; // server-run: rejoiners read the state from the server instead
 
     // Apply all mode/topic/scoring fields
     if(payload.selectedFormat)  { selectedFormat=payload.selectedFormat;  lobbyFormat=payload.selectedFormat; }
@@ -1805,6 +1832,8 @@ function mpCancelCountdown(){
 // Winner-takes-the-round advance for Race/Classic/Survival (non-char-mc). Used when
 // everyone has answered (round_resolved) and when the timer runs out.
 async function mpRpcAdvanceAndBroadcast(advFrom){
+      if(mpSrvMode())return; // server-run games advance on the server
+
       // advFrom = the question this round resolved (see mpStartAutoNext). If a newer
       // question is already on screen, someone else advanced: nothing to do.
       if(typeof advFrom==='number'&&mpShownDbQIndex>advFrom)return;
@@ -1908,6 +1937,7 @@ async function mpRpcAdvanceAndBroadcast(advFrom){
 // Non-host fallback for question 1 (see the game_started countdown callback). Only acts
 // while nothing is on screen yet; adopts the existing question if the host already set it.
 async function mpEnsureFirstQuestion(){
+  if(mpSrvMode())return;
   if(!lobbyInGame||mpShownDbQIndex>0||!document.getElementById('page-mp-quiz')?.classList.contains('active'))return;
   const topic=selectedTopics.length>0?selectedTopics[Math.floor(Math.random()*selectedTopics.length)]:null;
   const{data,error}=await sb.rpc('mp_advance_question',{
