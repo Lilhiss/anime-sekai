@@ -18,7 +18,7 @@ let mpSrvSending=false;      // an answer is on its way
 let mpSrvWatchTimer=null;
 
 function mpSrvMode(){
-  return lobbyMode==='race'||lobbyMode==='classic'||lobbyMode==='survival';
+  return lobbyMode==='race'||lobbyMode==='classic'||lobbyMode==='survival'||lobbyMode==='slowreveal';
 }
 function mpSrvNow(){return Date.now()+mpSrvOffset;}
 function mpSrvResetGame(){
@@ -30,7 +30,7 @@ async function mpSrvStart(startingLives){
   mpSrvResetGame();
   const topics=lobbyIsGeneral?[]:(lobbyTopics||[]).filter(t=>t&&t.name).map(t=>({type:t.type||'anime',name:t.name}));
   const cfg={mode:lobbyMode,format:lobbyFormat,topics,time_limit:raceTimeLimit,
-    q_cap:lobbyMode==='survival'?survivalQuestionLimit:selectedQuestionLimit,race_target:mpRaceTarget};
+    q_cap:lobbyMode==='survival'?survivalQuestionLimit:selectedQuestionLimit,race_target:mpRaceTarget,target:srTargetScore};
   const{data,error}=await sb.rpc('mp_srv_start',{p_lobby_id:currentLobbyId,p_cfg:cfg,p_starting_lives:startingLives});
   if(error||!data||!data.ok){console.error('mp_srv_start failed',error||data);return false;}
   if(data.state)mpSrvApply(data.state);
@@ -81,12 +81,14 @@ function mpSrvSyncPlayers(list){
 function mpSrvApply(st){
   if(!st||st.server_driven===false)return;
   if(st.lobby_id&&currentLobbyId&&st.lobby_id!==currentLobbyId)return;
-  if(typeof st.now==='number')mpSrvOffset=st.now-Date.now();
   // Never step backwards: an older message arriving late is ignored
   if(mpSrvLast&&st.q_index<mpSrvLast.q_index)return;
   if(mpSrvLast&&st.q_index===mpSrvLast.q_index&&mpSrvPhaseRank(st.phase)<mpSrvPhaseRank(mpSrvLast.phase))return;
+  if(mpSrvLast&&st.q_index===mpSrvLast.q_index&&st.phase===mpSrvLast.phase&&typeof st.now==='number'&&st.now<mpSrvLast.now)return;
+  if(typeof st.now==='number')mpSrvOffset=st.now-Date.now();
   mpSrvLast=st;
   if(st.cfg){
+    if(st.cfg.target)srTargetScore=st.cfg.target;
     if(st.cfg.race_target)mpRaceTarget=st.cfg.race_target;
     if(st.cfg.q_cap){if(lobbyMode==='survival')survivalQuestionLimit=st.cfg.q_cap;else selectedQuestionLimit=st.cfg.q_cap;}
   }
@@ -101,6 +103,7 @@ function mpSrvApply(st){
     return;
   }
   if(!onQuiz)return; // still on the countdown; mpSrvAfterCountdown applies mpSrvLast
+  if(lobbyMode==='slowreveal'){mpSrvSrApply(st);renderMPScoreboard();renderMPHUD();return;}
   if((st.phase==='question'||st.phase==='reveal')&&st.current_question&&st.q_index>mpShownDbQIndex){
     mpSrvShowQuestion(st);
   }
@@ -312,4 +315,135 @@ function mpSrvTimeOut(){
 function mpSrvVoid(){
   if(!isHost||!currentLobbyId)return;
   sb.rpc('mp_srv_void',{p_lobby_id:currentLobbyId}).then(({data,error})=>{if(error||!data||!data.ok)console.error('mp_srv_void failed',error||data);},()=>{});
+}
+
+// ── Slow Reveal (phase 3) ─────────────────────────────────────
+// The server holds the full question and one round clock: 60 ms per letter, then 10 s to
+// answer, paused while someone is buzzed in. It sends the text revealed so far (plus ~1.5 s
+// ahead) about once a second; this tab animates letters by that clock and draws the buzz area.
+let mpSrvSr=null;            // {q, text, word, clock:{act,at,running,total}, buzzKey, lastKey, buzzEnd}
+
+function mpSrvSrApply(st){
+  if((st.phase==='question'||st.phase==='reveal')&&st.current_question&&st.q_index>mpShownDbQIndex)mpSrvSrNewRound(st);
+  if(!mpSrvSr||mpSrvSr.q!==st.q_index)return;
+  if(st.phase==='question'&&st.sr){
+    mpSrvSrAppend(st.current_question.question||'');
+    mpSrvSr.clock={act:st.sr.active_ms||0,at:Date.now(),running:!!st.sr.running,total:st.sr.total||srChars.length};
+    mpSrvSr.buzzEnd=st.sr.buzz_ends_at?st.sr.buzz_ends_at-mpSrvOffset:null;
+    const locked=Array.isArray(st.sr.locked)?st.sr.locked:[];
+    const key=(st.sr.buzzer||'')+'|'+locked.join(',');
+    srBuzzedPlayer=st.sr.buzzer||null;srLockedPlayers=locked;
+    if(key!==mpSrvSr.buzzKey){
+      mpSrvSr.buzzKey=key;
+      if(srBuzzedPlayer)document.getElementById('mpQCardFeedback').style.display='none';
+      srRenderBuzzArea();
+    }
+    const last=st.sr.last;const lastKey=last?st.sr.ev+':'+last.name:'';
+    if(last&&lastKey!==mpSrvSr.lastKey){
+      mpSrvSr.lastKey=lastKey;
+      if(last.name===currentUser)sfxWrong();
+      srShowFeedback(false,last.name,null,last.answer,!!last.timed_out);
+    }
+  }
+  if(st.phase==='reveal'&&st.revealed&&mpSrvRevealedQ!==st.q_index)mpSrvSrReveal(st);
+  else if(st.phase==='reveal'&&st.revealed&&st.revealed.voided&&mpSrvVoidedQ!==st.q_index)mpSrvShowVoid(st);
+}
+
+function mpSrvSrNewRound(st){
+  srClearReveal();
+  mpResetRoundState({qIndex:st.q_index-1,hpActiveIdx:0,mpTiebreakerPlayers:[]});
+  mpDbQIndex=st.q_index;mpShownDbQIndex=st.q_index;
+  currentQData=Object.assign({},st.current_question);
+  answered=false;srRoundActive=st.phase==='question';
+  document.getElementById('mpQCardFeedback').style.display='none';
+  const rw=document.getElementById('mpReportWrap');if(rw)rw.style.display='none';
+  const an=document.getElementById('mpAutoNext');if(an)an.textContent='';
+  const card=document.querySelector('#page-mp-quiz .q-card');if(card)card.classList.remove('answered');
+  document.getElementById('mpQLoading').style.display='none';
+  const textEl=document.getElementById('mpQuestionText');
+  textEl.style.display='block';
+  textEl.innerHTML=spoilerTagHTML(currentQData)+'<span id="mpSrvSrText"></span>';
+  mpRailTick(100,null);
+  mpSrvSr={q:st.q_index,text:'',word:null,clock:{act:0,at:Date.now(),running:false,total:0},buzzKey:null,lastKey:'',buzzEnd:null};
+  srChars=[];srCharIndex=0;
+  srRenderBuzzArea();
+  clearInterval(srRevealInterval);
+  srRevealInterval=setInterval(mpSrvSrFrame,30);
+}
+
+// Add newly received letters as hidden spans (words stay together when the line wraps)
+function mpSrvSrAppend(p){
+  const s=mpSrvSr;if(!s||typeof p!=='string'||p.length<=s.text.length||!p.startsWith(s.text))return;
+  const box=document.getElementById('mpSrvSrText');if(!box)return;
+  for(const ch of p.slice(s.text.length)){
+    if(/\s/.test(ch)){s.word=null;box.appendChild(document.createTextNode(' '));continue;}
+    if(!s.word){s.word=document.createElement('span');s.word.className='sr-word-wrap';box.appendChild(s.word);}
+    const span=document.createElement('span');span.className='sr-char';span.id='src'+srChars.length;span.textContent=ch;
+    s.word.appendChild(span);srChars.push(ch);
+  }
+  s.text=p;
+}
+
+function mpSrvSrFrame(){
+  const s=mpSrvSr;if(!s)return;
+  const c=s.clock;const act=c.running?c.act+(Date.now()-c.at):c.act;
+  const want=Math.min(srChars.length,Math.floor(act/60));
+  while(srCharIndex<want){const el=document.getElementById('src'+srCharIndex);if(el)el.classList.add('visible');srCharIndex++;}
+  const revealMs=(c.total||0)*60;
+  if(c.total&&act>=revealMs){
+    const left=Math.max(0,10000-(act-revealMs));
+    mpRailTick(left/100,left/1000);
+  }
+  if(s.buzzEnd&&srBuzzedPlayer===currentUser){
+    const el=document.getElementById('srCountdownDisplay');
+    if(el){const t=Math.max(0,Math.ceil((s.buzzEnd-Date.now())/1000));if(el.textContent!==String(t))el.textContent=t;}
+  }
+}
+
+function mpSrvSrReveal(st){
+  const rv=st.revealed;
+  mpSrvRevealedQ=st.q_index;
+  clearInterval(srRevealInterval);srRevealInterval=null;
+  clearInterval(srBuzzCountdown);srBuzzCountdown=null;
+  srRoundActive=false;srBuzzedPlayer=null;answered=true;
+  if(currentQData){
+    currentQData.question=st.current_question&&st.current_question.question||currentQData.question;
+    currentQData.answer=rv.answer_text;
+    currentQData.alt_answers=Array.isArray(rv.alt_texts)?rv.alt_texts:[];
+  }
+  const win=rv.sr_win;
+  if(win&&win.name){
+    currentQData._match=win.matched?{text:win.matched,alt:!!win.alt}:null;
+    const grid=document.getElementById('mpAnswersGrid');if(grid){grid.innerHTML='';grid.style.cssText='';}
+    if(win.name===currentUser)sfxCorrect();
+    srShowFeedback(true,win.name,rv.answer_text,win.answer,false,win.ratio||0);
+  } else {
+    srRoundEnd(null,rv.answer_text,true);
+  }
+  if(rv.voided)mpSrvShowVoid(st);
+  else mpSrvNextLabel(st,!!rv.last);
+}
+
+function mpSrvSrBuzz(){
+  if(!srRoundActive||srBuzzedPlayer||srLockedPlayers.includes(currentUser)||!currentLobbyId)return;
+  const btn=document.getElementById('srBuzzBtn');if(btn){btn.classList.add('sent');btn.disabled=true;}
+  sb.rpc('mp_sr_buzz',{p_lobby_id:currentLobbyId,p_q_index:mpShownDbQIndex}).then(({data,error})=>{
+    // Someone else got there first (or the round ended): the server's state redraws the button
+    if(error||!data||!data.ok){const b=document.getElementById('srBuzzBtn');if(b){b.classList.remove('sent');b.disabled=srLockedPlayers.includes(currentUser);}}
+  },()=>{const b=document.getElementById('srBuzzBtn');if(b){b.classList.remove('sent');b.disabled=false;}});
+}
+
+function mpSrvSrAnswer(){
+  if(srBuzzedPlayer!==currentUser||mpSrvSending)return;
+  const input=document.getElementById('mpTypeInput');
+  const userAns=input?input.value.trim():'';
+  if(!userAns)return;
+  mpSrvSending=true;
+  input.classList.add('sending');input.disabled=true;
+  const btn=document.getElementById('mpTypeSubmitBtn');if(btn)btn.disabled=true;
+  sb.rpc('mp_sr_answer',{p_lobby_id:currentLobbyId,p_q_index:mpShownDbQIndex,p_text:userAns}).then(({data,error})=>{
+    mpSrvSending=false;
+    // The verdict arrives for everyone as srv_state; only a failed call needs handling here
+    if(error||!data){input.classList.remove('sending');input.disabled=false;if(btn)btn.disabled=false;}
+  },()=>{mpSrvSending=false;input.classList.remove('sending');input.disabled=false;if(btn)btn.disabled=false;});
 }

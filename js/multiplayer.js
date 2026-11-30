@@ -873,6 +873,7 @@ function rtSubscribe(lobbyId){
   });
   // ── Slow Reveal broadcasts ──────────────────────────────────────
   rtChannel.on('broadcast',{event:'sr_question'},({payload})=>{
+    if(mpSrvMode())return; // server-run Slow Reveal uses srv_state
     if(isHost)return;
     currentQData=payload.qData;qIndex=payload.qIndex;
     document.getElementById('mpQLoading').style.display='none';
@@ -881,14 +882,17 @@ function rtSubscribe(lobbyId){
     srStartReveal(payload.qData,payload.startTime);
   });
   rtChannel.on('broadcast',{event:'sr_buzz'},({payload})=>{
+    if(mpSrvMode())return; // server-run Slow Reveal uses srv_state
     if(!isHost)return;
     srHandleBuzz(payload.name,payload.charIndex);
   });
   rtChannel.on('broadcast',{event:'sr_buzz_granted'},({payload})=>{
+    if(mpSrvMode())return; // server-run Slow Reveal uses srv_state
     if(isHost)return;
     srApplyBuzzGranted(payload.name,payload.charIndex);
   });
   rtChannel.on('broadcast',{event:'sr_buzz_result'},({payload})=>{
+    if(mpSrvMode())return; // server-run Slow Reveal uses srv_state
     // Every client — including the host — applies the result only from this
     // broadcast (self:true means the sender gets their own event back too).
     // Previously the host applied results locally and directly whenever it
@@ -899,10 +903,12 @@ function rtSubscribe(lobbyId){
     srApplyBuzzResult(payload.name,payload.correct,payload.timedOut,payload.answer,payload.buzzRatio||0);
   });
   rtChannel.on('broadcast',{event:'sr_post_reveal'},({payload})=>{
+    if(mpSrvMode())return; // server-run Slow Reveal uses srv_state
     if(isHost)return;
     srRunPostRevealTimer(payload.seconds||10);
   });
   rtChannel.on('broadcast',{event:'sr_round_end'},({payload})=>{
+    if(mpSrvMode())return; // server-run Slow Reveal uses srv_state
     if(isHost)return;
     clearInterval(srRevealInterval);srRevealInterval=null;
     clearInterval(srPostRevealTimer);srPostRevealTimer=null;
@@ -911,6 +917,7 @@ function rtSubscribe(lobbyId){
     srRoundEnd(null,payload.correctAns||null);
   });
   rtChannel.on('broadcast',{event:'sr_next_round'},({payload})=>{
+    if(mpSrvMode())return; // server-run Slow Reveal uses srv_state
     if(isHost)return;
     qIndex=payload.qIndex;
     srClearReveal();

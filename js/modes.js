@@ -389,6 +389,7 @@ function srRenderBuzzArea(){
 }
 
 function srBuzzIn(){
+  if(mpSrvMode())return mpSrvSrBuzz(); // the server takes the buzz (mp-server.js)
   if(!srRoundActive||srBuzzedPlayer||srLockedPlayers.includes(currentUser))return;
   if(rtChannel){rtChannel.send({type:'broadcast',event:'sr_buzz',payload:{name:currentUser,charIndex:srCharIndex}});}
   if(isHost)srHandleBuzz(currentUser,srCharIndex);
@@ -442,6 +443,7 @@ function srApplyBuzzGranted(name,wordIndex){
 let srBuzzRatio=0; // fraction of chars revealed when player buzzed in (0-1)
 const removedAvatarUserIds=new Set(); // tracks players who explicitly removed their avatar
 function srSubmitAnswer(){
+  if(mpSrvMode())return mpSrvSrAnswer(); // the server checks it (mp-server.js)
   if(srBuzzedPlayer!==currentUser)return;
   clearInterval(srBuzzCountdown);srBuzzCountdown=null;
   const input=document.getElementById('mpTypeInput');
@@ -610,7 +612,7 @@ function srBroadcastRoundEnd(correctAns){
   srRoundEnd(null,correctAns);
 }
 
-function srRoundEnd(winner,correctAns){
+function srRoundEnd(winner,correctAns,serverRun){ // serverRun: the server moves on, so no local auto-next
   const fb=document.getElementById('mpQCardFeedback');fb.style.display='block';
   document.getElementById('mpFbIcon').innerHTML='<i class="ti ti-circle-x" style="color:#f87171;font-size:20px"></i>';
   document.getElementById('mpFbTitle').textContent='No one got it!';
@@ -633,7 +635,7 @@ function srRoundEnd(winner,correctAns){
     mpFlagWindowOpen=false;
     if(rbRE&&!rbRE.disabled){rbRE.style.opacity='.4';rbRE.style.pointerEvents='none';}
   },4000);
-  mpStartAutoNext(()=>{
+  if(!serverRun)mpStartAutoNext(()=>{
     if(!isHost)return;
     qIndex++;
     renderMPHUD();

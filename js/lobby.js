@@ -1528,10 +1528,10 @@ async function startLobbyGame(){
     // Show the countdown while still on the lobby page, then transition to mp-quiz
     // once it finishes. This prevents the quiz UI from flashing behind the overlay.
     const hpFirstHolder=lobbyMode==='potato'?(hpTurnOrder[0]||lobbyPlayers[hpActiveIdx]?.name):null;
-    if(lobbyMode==='slowreveal'){
-      mpShowCountdown(()=>{_origGoStep('mp-quiz');mpResetQuestionCard();renderMPHUD();srHostFetchAndBroadcast();},hpFirstHolder);
-    } else if(srv){
+    if(srv){
       mpShowCountdown(()=>{_origGoStep('mp-quiz');mpResetQuestionCard();renderMPHUD();mpSrvAfterCountdown();},hpFirstHolder);
+    } else if(lobbyMode==='slowreveal'){
+      mpShowCountdown(()=>{_origGoStep('mp-quiz');mpResetQuestionCard();renderMPHUD();srHostFetchAndBroadcast();},hpFirstHolder);
     } else {
       mpShowCountdown(()=>{_origGoStep('mp-quiz');mpResetQuestionCard();renderMPHUD();mpHostFetchAndBroadcast();},hpFirstHolder);
     }
