@@ -324,23 +324,36 @@ function dailyDateKey(){const d=new Date();return d.getFullYear()+'-'+String(d.g
 function _dailyHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function _dailyRng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
 function _dailyShuffle(arr,rng){for(let i=arr.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
+// Server-checked Daily (2026-12-01): daily_start deals the day's questions WITHOUT answers
+// (options in one fixed order per day), daily_show starts a question's clock on the server,
+// daily_answer checks it and, after the 8th, writes the score row itself. dailySrv is false
+// only when that isn't reachable (no session / offline): then the backup questions play
+// locally and nothing is posted to the leaderboard.
+let dailySrv=false,dailySrvRun=null,dailySrvResult=null;
 async function loadDailyQuestions(){
   const rng=_dailyRng(_dailyHash(dailyDateKey()));
-  if(!SUPABASE_URL.includes('YOUR_PROJECT')){
+  dailySrv=false;dailySrvRun=null;dailySrvResult=null;
+  if(!SUPABASE_URL.includes('YOUR_PROJECT')&&typeof sb!=='undefined'&&currentUserId){
     try{
-      // daily_questions() picks the day's set once and stores it (daily_sets), so the set
-      // can't reshuffle when questions are approved, reported or removed later in the day
-      const r=await fetch(`${SUPABASE_URL}/rest/v1/rpc/daily_questions`,{method:'POST',headers:{'apikey':SUPABASE_ANON,'Authorization':`Bearer ${SUPABASE_ANON}`,'Content-Type':'application/json'},body:JSON.stringify({p_day:dailyDateKey()})});
-      const rows=await r.json();
-      if(Array.isArray(rows)&&rows.length){
-        // Options are still shuffled with the date seed, so everyone sees the same order
-        return rows.slice(0,DAILY_COUNT).map(row=>shuffleOptions({id:row.id,question:row.question,options:row.options,answer:row.options?parseInt(row.answer):row.answer,aliases:row.aliases||[],alt_answers:row.alt_answers||[],spoiler:!!row.spoiler},rng));
+      const {data,error}=await withTimeout(sb.rpc('daily_start',{p_day:dailyDateKey()}),8000);
+      if(!error&&data&&Array.isArray(data.questions)&&data.questions.length){
+        dailySrv=true;dailySrvRun=data.run||null;
+        return data.questions.slice(0,DAILY_COUNT).map(q=>({id:q.id,question:q.question,options:q.options,spoiler:!!q.spoiler,topic_value:q.topic_value||null,topic_type:q.topic_type||null}));
       }
     }catch(e){}
   }
   // Fallback: deterministic pick (same date seed for everyone) from the backup MC questions
   const fb=(await loadFallbackPool()).map(r=>fallbackRowToQ(r,false));
   return _dailyShuffle(fb,rng).slice(0,DAILY_COUNT).map(q=>shuffleOptions(q,rng));
+}
+// Adopt the server's record of this run (after a resume, or when it settled a question for us)
+function dailySrvAdopt(run){
+  if(!run)return;
+  dailyIdx=run.idx||0;dailyPicks=Array.isArray(run.picks)?run.picks.slice():[];
+  dailyTimes=Array.isArray(run.times)?run.times.slice():[];
+  dailyCorrect=dailyPicks.filter(Boolean).length;
+  let s=0;for(let i=dailyPicks.length-1;i>=0&&dailyPicks[i];i--)s++;window.dailyStreak=s;
+  if(run.result)dailySrvResult=run.result;
 }
 /* in-progress daily run, saved after every question so quitting can't reset it */
 const dailyProgKey=()=>'dailyprog_'+dailyDateKey();
@@ -379,7 +392,12 @@ async function openDailyQuiz(){
   const qs=await loadDailyQuestions();
   if(!qs||qs.length<1){{clearTimeout(window._dailyCdT);const C=document.getElementById('dailyCd');if(C)C.classList.add('hide');}document.getElementById('dailyLoading').innerHTML='<div style="color:var(--muted);font-size:14px;text-align:center">Couldn\'t load today\'s quiz.<br>Please try again in a moment.</div>';return;}
   dailyQs=qs.slice(0,DAILY_COUNT);dailyIdx=0;dailyCorrect=0;dailyPicks=[];dailyTimes=[];window.dailyStreak=0;
-  if(prog){dailyIdx=prog.idx||0;dailyCorrect=prog.correct||0;dailyPicks=prog.picks||[];window.dailyStreak=prog.streak||0;dailyTimes=prog.times||[];
+  if(dailySrv){
+    // The server's record is the truth: where you are, and whether today is already done
+    dailyProgClear();
+    dailySrvAdopt(dailySrvRun);
+    if(dailySrvRun&&dailySrvRun.finished||dailyIdx>=dailyQs.length){dailyFinish();return;}
+  } else if(prog){dailyIdx=prog.idx||0;dailyCorrect=prog.correct||0;dailyPicks=prog.picks||[];window.dailyStreak=prog.streak||0;dailyTimes=prog.times||[];
     /* time keeps running while you're away: a question left open past its timer counts as a miss */
     if(prog.shownIdx===dailyIdx&&prog.shownAt&&(Date.now()-prog.shownAt)/1000>=DAILY_TIME){dailyPicks.push(false);dailyTimes.push(DAILY_TIME*1000);window.dailyStreak=0;dailyIdx++;dailyProgSave();}
     if(dailyIdx>=dailyQs.length){dailyFinish();return;}}
@@ -418,6 +436,21 @@ function dailyShowQuestion(){
     grid.appendChild(b);
   });
   applyTheme();
+  if(dailySrv){
+    // Start the clock now, then line it up with the server's (which keeps a resumed question's start)
+    const showing=dailyIdx;
+    dailyStartTimer(Date.now());
+    sb.rpc('daily_show',{p_day:dailyDateKey(),p_idx:showing}).then(({data})=>{
+      if(!data||showing!==dailyIdx||dailyAnswered)return;
+      if(data.idx!==showing){ // the server already counted this one as a miss (left it open too long)
+        clearInterval(dailyTimerInterval);dailySrvAdopt(data);
+        if(data.finished||dailyIdx>=dailyQs.length)dailyFinish();else dailyShowQuestion();
+        return;
+      }
+      if(data.shown_at&&typeof data.now==='number')dailyStartTimer(data.shown_at-(data.now-Date.now()));
+    },()=>{});
+    return;
+  }
   const p=dailyProgGet();const start=(p&&p.shownIdx===dailyIdx&&p.shownAt)?p.shownAt:Date.now();
   dailyProgSave({shownIdx:dailyIdx,shownAt:start});
   dailyStartTimer(start);
@@ -432,8 +465,44 @@ function dailyRenderPips(){
   }).join('');
   if(pill)pill.style.display='none';
 }
+// Server-checked answer: instant "sent" reaction, then the verdict and the right option
+async function dailySrvAnswer(choice,el){
+  dailyAnswered=true;clearInterval(dailyTimerInterval);
+  const at=dailyIdx;
+  const all=document.querySelectorAll('#page-daily .ans');all.forEach(a=>a.classList.add('locked'));
+  if(el)el.classList.add('sent');
+  let res;try{res=await sb.rpc('daily_answer',{p_day:dailyDateKey(),p_idx:at,p_choice:choice});}catch(e){res={error:e};}
+  if(el)el.classList.remove('sent');
+  const data=res&&res.data;
+  if(res.error||!data){
+    // Connection hiccup: let them try again while the clock still runs
+    if(choice>=0){dailyAnswered=false;all.forEach(a=>a.classList.remove('locked'));dailyStartTimer(dailyStartTime);}
+    else setTimeout(()=>dailySrvAnswer(-1,null),1500);
+    return;
+  }
+  if(!data.ok){ // the server moved on already (e.g. the question timed out): follow its record
+    dailySrvAdopt(data.run);
+    setTimeout(()=>{if(!document.getElementById('page-daily').classList.contains('active'))return;if(dailyIdx>=dailyQs.length)dailyFinish();else dailyShowQuestion();},600);
+    return;
+  }
+  const correct=!!data.correct;
+  all.forEach((a,i)=>{if(i===data.correct_idx)a.classList.add('correct');else if(el&&a===el)a.classList.add('wrong');});
+  if(choice<0)qBurstShow('cream','<img src="assets/ok/bikkuri.png" alt=""><small>TIME\'S UP</small>','daily');
+  if(correct){dailyCorrect++;sfxCorrect();}else sfxWrong();
+  window.dailyStreak=correct?(window.dailyStreak||0)+1:0;
+  if(correct&&window.dailyStreak>=2)qBurstShow('gold','<b>+1</b><small>STREAK ×'+window.dailyStreak+'</small>','daily');
+  dailyPicks.push(correct);dailyTimes.push(data.ms??DAILY_TIME*1000);
+  if(data.result)dailySrvResult=data.result;
+  document.getElementById('dailyScore').textContent=dailyCorrect+' / '+dailyQs.length;
+  const panel=document.getElementById('dailyPanel');
+  if(panel)panel.className='q-panel q-card answered '+(correct?'correct':'wrong');
+  dailyRenderPips();
+  setTimeout(()=>{if(!document.getElementById('page-daily').classList.contains('active'))return;dailyIdx++;if(dailyIdx>=dailyQs.length)dailyFinish();else dailyShowQuestion();},1100);
+}
 function dailyAnswer(idx,el){
-  if(dailyAnswered)return;dailyAnswered=true;clearInterval(dailyTimerInterval);
+  if(dailyAnswered)return;
+  if(dailySrv)return dailySrvAnswer(idx,el);
+  dailyAnswered=true;clearInterval(dailyTimerInterval);
   const q=dailyQs[dailyIdx];const correct=idx===q.answer;
   recordAnswerStat(q.id,correct);
   document.querySelectorAll('#page-daily .ans').forEach((a,i)=>{a.classList.add('locked');if(i===q.answer)a.classList.add('correct');else if(i===idx)a.classList.add('wrong');});
@@ -469,7 +538,9 @@ function dailyUpdateTimerBar(){
   bar.className='timer-bar'+(pct<30?' danger':pct<60?' warn':'');
 }
 function dailyTimeOut(){
-  if(dailyAnswered)return;dailyAnswered=true;
+  if(dailyAnswered)return;
+  if(dailySrv)return dailySrvAnswer(-1,null);
+  dailyAnswered=true;
   const q=dailyQs[dailyIdx];
   recordAnswerStat(q.id,false);
   document.querySelectorAll('#page-daily .ans').forEach((a,i)=>{a.classList.add('locked');if(i===q.answer)a.classList.add('correct');});
@@ -482,10 +553,14 @@ function dailyTimeOut(){
 }
 function dailyFinish(){
   clearInterval(dailyTimerInterval);dailyProgClear();
-  const points=dailyPts(dailyPicks,dailyTimes),ms=dailyTimes.reduce((a,b)=>a+b,0);
-  try{localStorage.setItem('daily_'+dailyDateKey(),JSON.stringify({correct:dailyCorrect,total:dailyQs.length,picks:dailyPicks,times:dailyTimes,points,ms}));}catch(e){}
-  window._dailySubmitP=dailySubmitScore({correct:dailyCorrect,total:dailyQs.length,points,ms});
-  showDailyResult(dailyCorrect,dailyQs.length,dailyPicks,false);
+  // Server-checked runs: the server already wrote the score row; show its numbers.
+  // Backup (offline) runs stay on this device and are never posted.
+  const r=dailySrv&&dailySrvResult?dailySrvResult:null;
+  const correct=r?r.correct:dailyCorrect,total=r?r.total:dailyQs.length;
+  const points=r?r.points:dailyPts(dailyPicks,dailyTimes),ms=r?r.ms:dailyTimes.reduce((a,b)=>a+b,0);
+  try{localStorage.setItem('daily_'+dailyDateKey(),JSON.stringify({correct,total,picks:dailyPicks,times:dailyTimes,points,ms}));}catch(e){}
+  window._dailySubmitP=Promise.resolve();
+  showDailyResult(correct,total,dailyPicks,false);
 }
 // Walks back from today through the daily_<date> keys to find the current run of
 // played days. Today counts only once it is stored, which it always is by the time
@@ -515,7 +590,8 @@ function dailyTickCountdown(){
    alter table daily_scores enable row level security;
    create policy "read" on daily_scores for select using (true);
    create policy "insert own" on daily_scores for insert with check (auth.uid()=user_id);
-   (Scores are computed in the browser for now; move the scoring into an RPC before launch so they can't be forged.) */
+   Since 2026-12-01 the score row is written only by the server (daily_answer -> daily_write_score);
+   browsers can no longer insert into daily_scores, so dailySubmitScore below is no longer called. */
 let _dailyLbTab='today',_dailyLbData=null;
 async function dailySubmitScore(r){
   try{if(!currentUserId||typeof sb==='undefined')return;
