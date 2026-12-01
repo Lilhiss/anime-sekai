@@ -295,7 +295,7 @@ function startQuiz(mode){
   const topicLabel=(isGeneralSelected||selectedTopics.length===0)?fmtLabels[selectedFormat]:selectedTopics.map(t=>t.name).join(', ')+' · '+fmtLabels[selectedFormat];
   document.getElementById('hudLabel').textContent=topicLabel+' · '+(mode==='race'?'Score Race':mode==='classic'?'Classic':'Survival');
   document.getElementById('qBadge').textContent=fmtLabels[selectedFormat]+' · '+(mode==='race'?'Score Race':mode==='classic'?'Classic':'Survival');
-  goStep('quiz');renderHUD();loadQuestion();
+  goStep('quiz');renderHUD();soloSrvBegin();loadQuestion();
 }
 function renderHUD(){
   const isSurvival=selectedMode==='survival';
@@ -776,6 +776,16 @@ async function fetchQuestion(){
   const parts=_t&&(fetchFmt==='mc'||fetchFmt==='type'||fetchFmt==='char')?activeTopicParts(_t.name):[];
   const bankTopic=_t?{type:_t.type,value:_t.name,parts}:{type:'all',value:'',parts:[]};
   loadFallbackPool(); // background: have the backup questions in memory before they're needed
+  if(soloSrvRunP&&!currentLobbyId){
+    // Server-checked run: the server picks (and keeps the answer). Nothing for the pick, or
+    // no connection -> a backup question, checked locally like before.
+    const sq=await soloSrvNext();
+    if(sq&&!sq.empty)return sq;
+    sbQuestionFailed=!sq;
+    const fbFmt=selectedFormat==='char-mc'?'mc':fetchFmt;
+    const fb=await getFallback(fbFmt,(sq&&sq.topic)||(_t?_t.name:null),sq&&sq.topic?[]:parts);
+    return {...shuffleOptions(fb),is_fallback:sbQuestionFailed?'db':'empty'};
+  }
   const banked=await sbGetQuestion(fetchFmt,bankTopic);
   if(banked){
     /*if(currentUserId)sbMarkSeen(currentUserId,banked.id);*/
@@ -1121,13 +1131,142 @@ async function loadQuestion(){
   if(qCard){qCard.classList.remove('type-mode','shake','answered');}
   renderHUD();
   const run=soloRunId;
-  const qData=prefetchedQuestion||await fetchQuestion();
+  // A prefetch still on its way is waited for, not fetched twice (the server would deal two)
+  const qData=prefetchedQuestion||await(soloPrefetchP||fetchQuestion());
   // Bail if the player navigated away from the solo quiz page, or started a new run, while this was loading
   if(run!==soloRunId||!document.getElementById('page-quiz')?.classList.contains('active'))return;
   prefetchedQuestion=null;currentQData=qData;
   showQuestion(qData);
   // A prefetch that lands after a new run started belongs to the old run's format/topic — drop it
-  fetchQuestion().then(q=>{if(run===soloRunId)prefetchedQuestion=q});
+  const p=soloPrefetchP=fetchQuestion();
+  p.then(q=>{if(run===soloRunId&&soloPrefetchP===p){prefetchedQuestion=q;soloPrefetchP=null;}});
+}
+
+// ── SERVER-CHECKED SOLO (2026-12-01) ──────────────────────────
+// solo_start opens a run on the server; solo_next deals each question WITHOUT its answer
+// (MC options already shuffled there); solo_show starts its clock; solo_answer checks a pick
+// or a typed guess on the server's clock and only then reveals the answer; solo_finish writes
+// the games row from the server's own totals. A backup question (no connection / nothing
+// left for the pick) is checked locally as before and never counted by the server.
+let soloSrvRunP=null,soloSrvRunId=null,soloPrefetchP=null;
+function soloSrvBegin(){
+  soloSrvRunP=null;soloSrvRunId=null;soloPrefetchP=null;
+  if(SUPABASE_URL.includes('YOUR_PROJECT')||typeof sb==='undefined'||!sb||!currentUserId)return;
+  const fetchFmt=selectedFormat==='char-mc'?'char':selectedFormat;
+  const topics=selectedTopics.map(t=>({type:t.type,value:t.name,parts:(fetchFmt==='mc'||fetchFmt==='type'||fetchFmt==='char')?activeTopicParts(t.name):[]}));
+  const run=soloRunId;
+  soloSrvRunP=withTimeout(sb.rpc('solo_start',{p_format:selectedFormat,p_mode:selectedMode,p_time_limit:raceTimeLimit,
+    p_q_limit:selectedMode==='race'?null:selectedQuestionLimit,p_race_target:soloRaceTarget,p_lives:selectedLives,
+    p_topics:topics,p_hide_spoilers:spoilersHidden()}),8000)
+    .then(r=>{if(r.error||!r.data)return null;if(run===soloRunId)soloSrvRunId=r.data;return r.data;}).catch(()=>null);
+}
+// One server question, or {empty,topic} when the pick has nothing left, or null on failure
+async function soloSrvNext(){
+  const runId=soloSrvRunP?await soloSrvRunP:null;
+  if(!runId)return null;
+  try{
+    const {data,error}=await withTimeout(sb.rpc('solo_next',{p_run:runId}),8000);
+    if(error||!data)return null;
+    if(!data.id)return {empty:true,topic:data.topic||null};
+    return {id:data.id,seq:data.seq,run:runId,srv:true,
+      question:data.question||(selectedFormat==='scene'?SCENE_DEFAULT_QUESTION:data.question),
+      options:Array.isArray(data.options)&&data.options.length?data.options:null,answer:null,aliases:[],alt_answers:[],
+      spoiler:!!data.spoiler,submitted_by:data.submitted_by||null,topic_value:data.topic_value||null,
+      topic_type:data.topic_type||null,media_url:data.media_url||null,distractors:null,format:data.format||selectedFormat};
+  }catch(e){return null;}
+}
+function soloSrvShow(q){
+  q._showP=sb.rpc('solo_show',{p_run:q.run,p_seq:q.seq}).then(()=>{},()=>{});
+}
+// Sends one answer (after the show call has landed); one retry on a hiccup. null = unreachable.
+async function soloSrvSend(q,args){
+  try{await q._showP;}catch(e){}
+  for(let i=0;i<2;i++){
+    try{
+      const {data,error}=await withTimeout(sb.rpc('solo_answer',Object.assign({p_run:q.run,p_seq:q.seq,p_choice:null,p_text:null},args)),6000);
+      if(!error&&data&&data.ok)return data;
+      if(!error&&data)return null;
+    }catch(e){}
+  }
+  return null;
+}
+// The server's verdict: reveal, score, lives, history and feedback, exactly once per question
+function soloSrvApply(q,d,userAns,el){
+  if(q._applied)return;q._applied=true;
+  answered=true;clearInterval(timerInterval);
+  if(q.options)q.answer=d.correct_idx;
+  else{q.answer=d.answer||'';q.alt_answers=Array.isArray(d.alt_answers)?d.alt_answers:[];if(d.match)q._match=d.match;}
+  const correct=!!d.correct,timedOut=d.result==='timeout';
+  const canon=q.options?q.options[q.answer]:q.answer;
+  const shown=timedOut?'(timed out)':userAns;
+  const last=quizHistory[quizHistory.length-1];
+  if(last){last.correctAns=d.match&&d.match.alt?d.match.text:canon;last.userAns=shown;last.correct=correct;}
+  score+=d.pts||0;lastPtsEarned=d.pts||0;if(!correct)lives--;
+  document.querySelectorAll('#answersGrid .ans').forEach((a,i)=>{a.classList.add('locked');a.classList.remove('sent');
+    if(i===q.answer)a.classList.add('correct');else if(el&&a===el&&!correct)a.classList.add('wrong');});
+  const inp=document.getElementById('typeInput');
+  if(inp){inp.disabled=true;inp.classList.remove('wrong-attempt','sending');if(correct)inp.classList.add('correct-input');}
+  const btn=document.getElementById('typeSubmitBtn');if(btn)btn.disabled=true;
+  const hint=document.getElementById('typeWrongHint');if(hint)hint.style.display='none';
+  document.querySelector('#page-quiz .q-card')?.classList.remove('shake');
+  showFeedback(correct,canon,shown,timedOut?"Time's up!":undefined);
+  renderHUD();
+}
+async function soloSrvAnswerMC(idx,el,q){
+  answered=true; // the clock keeps running until the verdict arrives
+  const all=document.querySelectorAll('#answersGrid .ans');all.forEach(a=>a.classList.add('locked'));
+  el.classList.add('sent');
+  const run=soloRunId;
+  const d=await soloSrvSend(q,{p_choice:idx});
+  if(run!==soloRunId||currentQData!==q)return;
+  if(d){soloSrvApply(q,d,q.options[idx],el);return;}
+  // Couldn't reach the server: let them pick again while time is left
+  el.classList.remove('sent');answered=false;all.forEach(a=>a.classList.remove('locked'));
+  if(timeLeft<=0)timeOut();
+}
+async function soloSrvType(){
+  const q=currentQData,input=document.getElementById('typeInput');
+  if(!input||q._sendP)return;
+  const userAns=input.value.trim();if(!userAns)return;
+  input.classList.add('sending');
+  const run=soloRunId;
+  q._lastText=userAns;
+  q._sendP=soloSrvSend(q,{p_text:userAns});
+  const d=await q._sendP;q._sendP=null;
+  if(run!==soloRunId||currentQData!==q)return;
+  input.classList.remove('sending');
+  if(answered)return; // time ran out meanwhile: soloSrvTimeOut settles it with this reply
+  const hint=document.getElementById('typeWrongHint');
+  if(!d){
+    if(hint){hint.innerHTML='<i class="ti ti-wifi-off" style="font-size:12px"></i> Couldn\'t reach the server. Try again!';hint.style.display='block';}
+    return;
+  }
+  if(d.retry){
+    sfxWrongAttempt();
+    const card=document.querySelector('#page-quiz .q-card');
+    input.classList.add('wrong-attempt');card&&card.classList.add('shake');
+    if(hint&&hint.dataset.defaultHtml!=null)hint.innerHTML=hint.dataset.defaultHtml;
+    setWrongHint(hint,!!d.nudge);
+    setTimeout(()=>{input.classList.remove('wrong-attempt');card&&card.classList.remove('shake');if(!answered){input.value='';input.focus();}},400);
+    return;
+  }
+  soloSrvApply(q,d,userAns,null);
+}
+async function soloSrvTimeOut(q){
+  answered=true;
+  document.querySelectorAll('#answersGrid .ans').forEach(a=>a.classList.add('locked'));
+  const inp=document.getElementById('typeInput');if(inp)inp.disabled=true;
+  const btn=document.getElementById('typeSubmitBtn');if(btn)btn.disabled=true;
+  const run=soloRunId;
+  let d=null;
+  if(q._sendP){try{d=await q._sendP;}catch(e){}if(d&&d.retry)d=null;} // a guess in flight may still have made it
+  if(!d)d=await soloSrvSend(q,{p_choice:-1});
+  if(run!==soloRunId||currentQData!==q||q._applied)return;
+  if(d){soloSrvApply(q,d,d.result==='correct'?q._lastText:'(timed out)',null);return;}
+  // Server unreachable: show time's up without the answer
+  q._applied=true;clearInterval(timerInterval);lives--;
+  const last=quizHistory[quizHistory.length-1];if(last){last.userAns='(timed out)';last.correct=false;last.correctAns='?';}
+  renderHUD();showFeedback(false,'?','(timed out)',"Time's up!");
 }
 /* §7: which of the three arrangements this question uses. Scene and character only
    claim their layout when an image actually arrives — a scene question whose still
@@ -1176,6 +1315,7 @@ function showQuestion(qData){
     grid.style.display='';
     if(focusEl)focusEl.focus();
     startTimer();
+    if(qData.srv)soloSrvShow(qData);
   };
   if(qData.media_url){
     imgEl.onload=null;imgEl.onerror=null;
@@ -1190,7 +1330,9 @@ function showQuestion(qData){
   }
 }
 function answerMC(idx,el,qData){
-  if(answered)return;answered=true;clearInterval(timerInterval);
+  if(answered)return;
+  if(qData.srv)return soloSrvAnswerMC(idx,el,qData);
+  answered=true;clearInterval(timerInterval);
   const allAns=document.querySelectorAll('.ans');allAns.forEach(a=>a.classList.add('locked'));
   const correct=idx===qData.answer;
   recordAnswerStat(qData.id,correct);
@@ -1205,6 +1347,7 @@ function answerMC(idx,el,qData){
 }
 function checkTypeAnswer(){
   if(answered)return;
+  if(currentQData&&currentQData.srv)return soloSrvType();
   const input=document.getElementById('typeInput');
   if(!input||!input.value.trim())return;
   const userAns=input.value.trim();
@@ -1244,7 +1387,9 @@ function checkTypeAnswer(){
   renderHUD();
 }
 function timeOut(){
-  if(answered)return;answered=true;
+  if(answered)return;
+  if(currentQData&&currentQData.srv)return soloSrvTimeOut(currentQData);
+  answered=true;
   recordAnswerStat(currentQData&&currentQData.id,false);
   document.querySelectorAll('.ans').forEach(a=>a.classList.add('locked'));
   const inp=document.getElementById('typeInput');if(inp){inp.disabled=true;inp.classList.remove('wrong-attempt');}
@@ -1350,13 +1495,10 @@ function endQuiz(){
   if(correct===total&&total>0){currentStreak++;perfectGames++;}else currentStreak=0;
   // Add to history
   allHistory.unshift({fmt:fmtLabels[selectedFormat],mode:selectedMode==='race'?'Score Race':selectedMode==='classic'?'Classic':'Survival',score,correct,total,date:'Just now',livesLeft:lives,target:selectedMode==='race'?soloRaceTarget:null});
-  // Save to Supabase for accounts and guests alike (guests have a profile row too),
-  // so a guest's stats survive reloads and carry over when they make an account
-  if(currentUserId){
-    sbSaveGame(currentUserId,{
-      format:selectedFormat,mode:selectedMode,score,correct,total,livesLeft:lives
-    });
-  }
+  // The server writes the games row (accounts and guests alike) from its own count of the
+  // run's answers; backup questions played offline aren't in it. Browsers can't insert games.
+  if(soloSrvRunP){const p=soloSrvRunP;soloSrvRunP=null;soloPrefetchP=null;
+    p.then(id=>{if(id)sb.rpc('solo_finish',{p_run:id}).then(()=>{},()=>{});});}
   renderResults();goStep('results');
 }
 function renderResults(){
