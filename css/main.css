@@ -296,13 +296,6 @@ h1 .hi{color:var(--accent)}
    until that screen is migrated too. */
 .page#page-quiz,.page#page-daily{padding:0;gap:0;align-items:stretch;justify-content:stretch}
 #page-daily .hud-score-label{white-space:nowrap}
-/* DAILY COUNTDOWN — 3·2·1·GO stamped over the board before the timer runs */
-.dc{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;pointer-events:none;background:color-mix(in srgb,var(--bg) 45%,transparent);transition:opacity .3s ease}
-.dc.hide{opacity:0}
-.dc-n{position:relative;display:flex;align-items:center;justify-content:center;width:300px;height:300px;font:170px/1 'Dela Gothic One','Lilita One',cursive;color:#FFF4E4;-webkit-text-stroke:5px #1f2657;paint-order:stroke fill;text-shadow:8px 8px 0 #1f2657;animation:dcStamp .9s cubic-bezier(.34,1.56,.64,1) both}
-.dc-n.go{font-size:120px;background:url('../assets/ok/burst-gold.png') center/contain no-repeat;color:#1f2657;-webkit-text-stroke:0;text-shadow:4px 4px 0 #FFF4E4}
-@keyframes dcStamp{0%{opacity:0;transform:scale(1.7) rotate(-8deg)}35%{opacity:1;transform:scale(1) rotate(0)}80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.92)}}
-@media (prefers-reduced-motion:reduce){.dc-n{animation-duration:.01s}}
 
 /* DAILY RESULT — design 54a. The share card is the screen. */
 .page#page-daily-result{padding:0;gap:0;align-items:stretch;justify-content:stretch}

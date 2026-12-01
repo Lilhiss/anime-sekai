@@ -1770,6 +1770,9 @@ function mpShowCountdown(onDone,hpFirstHolder,solo){
   document.getElementById('mpCdTitle').textContent=(solo?({race:'Score Race',classic:'Classic',survival:'Survival'}[mode]||lobbyModeLabel(mode)):lobbyModeLabel(mode))+(fmtLabels[selectedFormat]?' · '+fmtLabels[selectedFormat]:'');
   let topic='';try{const gen=solo?(isGeneralSelected||!(selectedTopics&&selectedTopics.length)):(lobbyIsGeneral||!(lobbyTopics&&lobbyTopics.length));topic=gen?getSiteText('htp_topic_general'):(solo?selectedTopics:lobbyTopics).map(t=>t.name).join(', ');}catch(e){}
   document.getElementById('mpCdTopic').textContent=topic&&topic!=='htp_topic_general'?'Topic · '+topic:'';
+  // A solo screen can name itself (the Daily Quiz: its own title and a date line instead of a topic)
+  if(solo&&solo.title)document.getElementById('mpCdTitle').textContent=solo.title;
+  if(solo&&solo.topic!=null)document.getElementById('mpCdTopic').textContent=solo.topic;
   const readyBox=document.getElementById('mpCdReady');
   readyBox.dataset.built='';
   if(readyBox.parentElement)readyBox.parentElement.style.display=solo?'none':'flex';

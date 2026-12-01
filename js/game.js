@@ -377,7 +377,7 @@ async function dailySyncFromServer(){
   }catch(e){return 0;}
 }
 async function openDailyQuiz(){
-  clearInterval(dailyTimerInterval);dailyAnswered=true;clearTimeout(window._dailyCdT);
+  clearInterval(dailyTimerInterval);dailyAnswered=true;
   await dailySyncFromServer();
   const key=dailyDateKey();
   let done=null;try{done=JSON.parse(localStorage.getItem('daily_'+key)||'null');}catch(e){}
@@ -390,7 +390,7 @@ async function openDailyQuiz(){
   document.getElementById('dailyQuestionText').style.display='none';
   document.getElementById('dailyAnswers').innerHTML='';
   const qs=await loadDailyQuestions();
-  if(!qs||qs.length<1){{clearTimeout(window._dailyCdT);const C=document.getElementById('dailyCd');if(C)C.classList.add('hide');}document.getElementById('dailyLoading').innerHTML='<div style="color:var(--muted);font-size:14px;text-align:center">Couldn\'t load today\'s quiz.<br>Please try again in a moment.</div>';return;}
+  if(!qs||qs.length<1){dailyCdAbort();document.getElementById('dailyLoading').innerHTML='<div style="color:var(--muted);font-size:14px;text-align:center">Couldn\'t load today\'s quiz.<br>Please try again in a moment.</div>';return;}
   dailyQs=qs.slice(0,DAILY_COUNT);dailyIdx=0;dailyCorrect=0;dailyPicks=[];dailyTimes=[];window.dailyStreak=0;
   if(dailySrv){
     // The server's record is the truth: where you are, and whether today is already done
@@ -403,17 +403,21 @@ async function openDailyQuiz(){
     if(dailyIdx>=dailyQs.length){dailyFinish();return;}}
   window._dailyLoaded=true;if(window._dailyCdDone)dailyCdFinish();
 }
+// Daily uses the same GET READY overlay as solo and multiplayer (3 s, click or Space to skip).
+// The question appears once both the countdown and the day's questions are ready.
 function dailyCountdown(){
-  const C=document.getElementById('dailyCd'),N=document.getElementById('dcNum');window._dailyLoaded=false;window._dailyCdDone=false;
-  if(!C){window._dailyCdDone=true;return;}clearTimeout(window._dailyCdT);C.classList.remove('hide');
-  const steps=['3','2','1','GO!'];let i=0;
-  const tick=()=>{if(!document.getElementById('page-daily').classList.contains('active')){C.classList.add('hide');return;}
-    if(i>=steps.length){window._dailyCdDone=true;if(window._dailyLoaded)dailyCdFinish();return;}
-    N.className='dc-n'+(steps[i]==='GO!'?' go':'');N.textContent=steps[i];void N.offsetWidth;N.style.animation='none';void N.offsetWidth;N.style.animation='';
-    const last=steps[i]==='GO!';i++;window._dailyCdT=setTimeout(tick,last?650:800);};
-  tick();
+  window._dailyLoaded=false;window._dailyCdDone=false;
+  const d=new Date();
+  const date=d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+  mpShowCountdown(()=>{window._dailyCdDone=true;if(window._dailyLoaded)dailyCdFinish();},null,
+    {mode:'daily',title:'Daily Quiz',topic:date+' · '+DAILY_COUNT+' questions'});
 }
-function dailyCdFinish(){const C=document.getElementById('dailyCd');if(C)C.classList.add('hide');if(document.getElementById('page-daily').classList.contains('active'))dailyShowQuestion();}
+// Load failed: take the overlay down without running its callback
+function dailyCdAbort(){
+  clearInterval(_countdownTick);_countdownTick=null;clearTimeout(_cdGoTimer);_cdGoTimer=null;
+  const o=document.getElementById('mpCountdownOverlay');if(o){o.style.display='none';o.classList.remove('leaving');}
+}
+function dailyCdFinish(){if(document.getElementById('page-daily').classList.contains('active'))dailyShowQuestion();}
 function dailyShowQuestion(){
   dailyAnswered=false;
   const q=dailyQs[dailyIdx];
