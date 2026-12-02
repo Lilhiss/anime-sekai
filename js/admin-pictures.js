@@ -1,7 +1,7 @@
-// Admin pictures (2026-12-02): "Character pictures" and "Scene pictures" in the admin panel.
+// Admin pictures (2026-12-02): "Scene pictures" in the admin panel, plus picture tools on the Characters screen.
 // Moved here from the old Question Generator admin tool (v128) so everything lives in one place.
 // NOT loaded for players: js/admin-stub.js loads it after admin.js and admin-shell.js.
-// admin-shell.js lists the two sections in its sidebar and calls window.pixOpen(section).
+// admin-shell.js lists Scene pictures in its sidebar and calls window.pixOpen(section).
 (function(){
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -254,10 +254,12 @@ async function picker({name,topic,currentUrl,onPick}){
       const aid=await animeMalFor(topic);
       // fromCast: the list came from this show's own cast, so the show is already known.
       const paint=(l,fromCast)=>{grid.innerHTML=l.length?l.map(c=>'<button data-mal="'+c.mal_id+'"'+(fromCast?' class="ok"':'')+'><img src="'+esc(thumbOf(c))+'" alt="" loading="lazy"><span title="'+esc(c.name)+'">'+esc(c.name)+'</span>'+(fromCast?'<em class="ok">✓ '+esc(topic)+'</em>':'<em data-show="'+c.mal_id+'">Finding show…</em>')+'</button>').join(''):'<div class="pix-note">No characters match. Try part of the name.</div>';if(!fromCast)labelShows(grid,aid);};
-      paint(cands,!!pool);
+      // No close names in the cast: show the whole cast (main characters first) so one can simply be picked.
+      const firstList=cands.length||!pool?cands:pool.slice(0,60);
+      paint(firstList,!!pool);
       mal=await new Promise(res=>{
         const q=$('pixPkQ');let t=null;
-        q.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(()=>{const v=q.value.trim();if(pool&&v)paint(rankRoster(pool,v,48),true);else if(!v)paint(cands,!!pool);},150);});
+        q.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(()=>{const v=q.value.trim();if(pool&&v)paint(rankRoster(pool,v,48),true);else if(!v)paint(firstList,!!pool);},150);});
         box.querySelector('[data-all]').addEventListener('click',async ev=>{ev.stopPropagation();const v=q.value.trim();if(!v)return;grid.innerHTML='<div class="pix-note">'+spin+'Searching…</div>';try{paint(await malSearch(v),false);}catch(err){grid.innerHTML='<div class="pix-note pix-bad">'+esc(err.message)+'</div>';}});
         grid.addEventListener('click',function f(ev){const b=ev.target.closest('[data-mal]');if(!b)return;ev.stopPropagation();grid.removeEventListener('click',f,true);$('pixPkSearch').innerHTML='';res(+b.dataset.mal);},true);
       });
@@ -271,67 +273,52 @@ async function picker({name,topic,currentUrl,onPick}){
   }catch(e){if($('pixPkGrid'))grid.innerHTML='<div class="pix-note pix-bad">'+esc(e.message||e)+'</div>';}
 }
 
-/* ════════ CHARACTER PICTURES ════════ */
-let cpRows=[],cpTopic='',cpFilter='all',cpChecked=false;
-function cpHTML(){return `<div class="pix-wrap">
-  <div class="adm-panel pix-wrap">
-    <div class="pix-bar"><select class="pix-sel" id="pixCpTopic" onchange="pixCpLoad()"><option value="">Pick a show…</option></select>
-      <button class="adm-btn" id="pixCpCheck" onclick="pixCpCheck()" disabled><i class="ti ti-zoom-check"></i> Check pictures</button>
-      <div class="adm-chips" id="pixCpChips" style="margin-left:auto"></div></div>
-    <div class="pix-status" id="pixCpSt">Pick a show to see its Name the Character pictures. Click a picture to change it.</div>
-  </div>
-  <div class="pix-grid" id="pixCpGrid"></div></div>`;}
-async function cpOpen(){const s=$('pixCpTopic');if(s&&s.options.length<=1)try{await fillTopics(s,'Pick a show…');}catch(e){$('pixCpSt').innerHTML='<span class="pix-bad">'+esc(e.message)+'</span>';}}
-window.pixCpLoad=async function(){
-  cpTopic=$('pixCpTopic').value;cpRows=[];cpChecked=false;cpFilter='all';$('pixCpGrid').innerHTML='';$('pixCpCheck').disabled=!cpTopic;
-  if(!cpTopic){cpChips();return;}
-  $('pixCpSt').innerHTML=spin+'Loading…';
-  try{
-    cpRows=await pagedRows(()=>sb.from('questions').select('id,answer,media_url,status').eq('format','char').eq('topic_value',cpTopic).in('status',['approved','pending']).order('answer'));
-    $('pixCpSt').innerHTML='<b>'+cpRows.length+'</b> characters. Click one to change its picture, or check them all for broken or badly shaped pictures.';
-    cpRender();
-  }catch(e){$('pixCpSt').innerHTML='<span class="pix-bad">'+esc(e.message)+'</span>';}
-};
-const cpShape=d=>d&&Math.abs(d.w/d.h-2/3)>0.04;
-function cpChips(){
-  const el=$('pixCpChips');if(!el)return;
-  if(!cpChecked){el.innerHTML='';return;}
-  const n={all:cpRows.length,broken:cpRows.filter(r=>r._broken).length,odd:cpRows.filter(r=>r._odd&&!r._broken).length};
-  el.innerHTML=[['all','All'],['broken','Broken'],['odd','Wrong shape']].map(([k,l])=>'<button class="adm-chip'+(cpFilter===k?' on':'')+'" onclick="pixCpFilter(\''+k+'\')">'+l+' '+n[k]+'</button>').join('');
-}
-window.pixCpFilter=k=>{cpFilter=k;cpRender();};
-function cpRender(){
-  cpChips();
-  const list=cpRows.map((r,i)=>[r,i]).filter(([r])=>cpFilter==='all'||(cpFilter==='broken'?r._broken:(r._odd&&!r._broken)));
-  $('pixCpGrid').innerHTML=list.length?list.map(([r,i])=>{
-    const badge=r._new?'<span class="pix-badge new">New picture</span>':r._broken?'<span class="pix-badge bad">Broken</span>':r._odd?'<span class="pix-badge warn" title="Not the 2:3 card shape">'+r._dim.w+' × '+r._dim.h+'</span>':r.status==='pending'?'<span class="pix-badge pend">Pending</span>':'';
-    return '<div class="pix-card'+(r._broken?' broken':'')+'" onclick="pixCpPick('+i+')" title="Click to change the picture"><img class="im" src="'+esc(r.media_url||'')+'" alt="" loading="lazy">'+badge+'<button class="pix-zoombtn" title="View full size" onclick="event.stopPropagation();pixZoom('+i+')"><i class="ti ti-arrows-diagonal"></i></button><div class="nm" title="'+esc(r.answer)+'">'+esc(r.answer)+'</div></div>';
-  }).join(''):'<div class="adm-empty">Nothing here.</div>';
-}
-window.pixZoom=i=>{const r=cpRows[i];if(r)zoom(r.media_url,r.answer);};
-window.pixCpCheck=async function(){
-  if(!cpRows.length)return;const b=$('pixCpCheck');b.disabled=true;
-  let done=0;const q=[...cpRows];
-  const worker=async()=>{while(q.length){const r=q.shift();const d=await testImg(r.media_url);r._broken=!d;r._dim=d;r._odd=cpShape(d);done++;$('pixCpSt').innerHTML=spin+'Checking pictures '+done+' / '+cpRows.length+'…';}};
-  await Promise.all(Array.from({length:6},worker));
-  b.disabled=false;cpChecked=true;
-  const bad=cpRows.filter(r=>r._broken).length,odd=cpRows.filter(r=>r._odd&&!r._broken).length;
-  cpFilter=bad?'broken':(odd?'odd':'all');
-  $('pixCpSt').innerHTML=bad||odd?(bad?'<span class="pix-bad"><b>'+bad+'</b> broken</span>':'')+(bad&&odd?' · ':'')+(odd?'<span class="pix-warn"><b>'+odd+'</b> not the card shape</span>':'')+'. Click one to replace it; uploads are cropped to the right shape.':'<span class="pix-ok">✓ All '+cpRows.length+' pictures load and are the right shape.</span>';
-  cpRender();
-};
-window.pixCpPick=function(i){
-  const r=cpRows[i];if(!r)return;
-  picker({name:r.answer,topic:cpTopic,currentUrl:r.media_url,onPick:async u=>{
-    await gate();
-    const old=r.media_url;
-    await backup([r.id],'char-picture-swap-'+today());
-    const {error}=await sb.from('questions').update({media_url:u}).eq('id',r.id);if(error)throw new Error(error.message);
-    logAct('CHANGED PICTURE',r.answer+' ('+cpTopic+')',null);
-    Object.assign(r,{media_url:u,_new:true,_broken:false,_odd:false});cpRender();
-    toast('Picture changed for '+esc(r.answer)+'.',{undo:async()=>{const {error:e}=await sb.from('questions').update({media_url:old}).eq('id',r.id);if(e)throw new Error(e.message);Object.assign(r,{media_url:old,_new:false});cpRender();}});
+/* ════════ CHARACTERS SCREEN: picture tools ════════
+   "Change picture" in the character edit window, and "Check pictures" on the Characters screen. */
+window.pixCeChange=function(){
+  const name=($('ceAnswer')||{}).value||'',topic=($('ceTopic')||{}).value||'',cur=($('ceMediaUrl')||{}).value||'';
+  picker({name:name.trim()||'Character',topic,currentUrl:cur.trim(),onPick:async u=>{
+    $('ceMediaUrl').value=u;if(typeof ceImagePreview==='function')ceImagePreview();
+    toast('Picture chosen. Press Save to keep it.');
   }});
 };
+window.pixClCheck=async function(){
+  const box=$('adminCharLib');if(!box)return;
+  const cards=[...box.querySelectorAll('[id^="charlib-card-"]')];
+  if(!cards.length){toast('Pick a show first, then check its pictures.',{err:1});return;}
+  const btn=$('pixClCheck');if(btn){btn.disabled=true;btn.style.opacity='.6';}
+  let done=0,bad=0,odd=0;const q=[...cards];const flagged=[];
+  const worker=async()=>{while(q.length){const c=q.shift();const img=c.querySelector('img.char-lib-img');const u=img?img.getAttribute('src'):'';const d=await testImg(u);
+    c.querySelectorAll('.pix-badge').forEach(x=>x.remove());c.style.outline='';
+    const wrap=(img&&img.parentElement)||c.firstElementChild||c;if(getComputedStyle(wrap).position==='static')wrap.style.position='relative';
+    if(!d){bad++;flagged.push([0,c]);c.style.outline='2px solid #f87171';wrap.insertAdjacentHTML('beforeend','<span class="pix-badge bad" style="z-index:3">'+(u?'Broken':'No picture')+'</span>');}
+    else if(Math.abs(d.w/d.h-2/3)>0.04){odd++;flagged.push([1,c]);c.style.outline='2px solid #fbbf24';wrap.insertAdjacentHTML('beforeend','<span class="pix-badge warn" style="z-index:3" title="Not the 2:3 card shape">'+d.w+' × '+d.h+'</span>');}
+    done++;if(btn)btn.innerHTML=spin+'Checking '+done+' / '+cards.length;}};
+  await Promise.all(Array.from({length:6},worker));
+  // Flagged characters move to the top of their grid, broken ones first.
+  flagged.sort((a,b)=>a[0]-b[0]).reverse().forEach(([,c])=>c.parentElement&&c.parentElement.prepend(c));
+  if(btn){btn.disabled=false;btn.style.opacity='';btn.innerHTML='<i class="ti ti-zoom-check" style="font-size:14px"></i> Check pictures';}
+  toast(bad||odd?(bad?bad+' broken':'')+(bad&&odd?', ':'')+(odd?odd+' wrong shape':'')+'. They’re at the top now; click the pencil to change a picture.':'All '+cards.length+' pictures load and are the right shape.',{err:bad>0});
+};
+// Back up a character's rows before the edit window saves them (it changes every matching row in the show).
+function hookCharSave(){
+  if(typeof window.saveCharEdit!=='function'||window.saveCharEdit._pix)return;
+  const orig=window.saveCharEdit;
+  const wrapped=async function(){
+    try{if(typeof ceEditId!=='undefined'&&ceEditId&&ceOrig){
+      const {data}=await sb.from('questions').select('id').eq('format','char').eq('topic_value',ceOrig.topic_value).eq('answer',ceOrig.answer);
+      const ids=[...new Set([ceEditId,...(data||[]).map(r=>r.id)])];await backup(ids,'char-edit-'+today());}}catch(e){toast('Backup failed, nothing saved: '+esc(e.message||e),{err:1});return;}
+    return orig.apply(this,arguments);
+  };
+  wrapped._pix=true;window.saveCharEdit=wrapped;
+}
+function mountCharTools(){
+  const url=$('ceMediaUrl');
+  if(url&&!$('pixCeBtn'))url.insertAdjacentHTML('afterend','<div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap"><button type="button" id="pixCeBtn" class="adm-btn" onclick="pixCeChange()"><i class="ti ti-photo-edit" style="font-size:14px"></i> Change picture</button><span style="font-size:11px;font-weight:700;color:var(--muted)">MyAnimeList gallery, a link, or upload and crop. Press Save to keep it.</span></div>');
+  const tg=$('charLibAliasToggle');
+  if(tg&&!$('pixClCheck')){const b=document.createElement('button');b.id='pixClCheck';b.className=tg.className;b.style.cssText=tg.style.cssText;b.style.display='inline-flex';b.style.alignItems='center';b.style.gap='6px';b.title='Find broken or wrongly shaped pictures';b.innerHTML='<i class="ti ti-zoom-check" style="font-size:14px"></i> Check pictures';b.onclick=()=>pixClCheck();tg.insertAdjacentElement('afterend',b);}
+  hookCharSave();
+}
 
 /* ════════ SCENE PICTURES ════════ */
 let scTab='upload';
@@ -635,12 +622,12 @@ window.pixOfDelete=async function(){
 
 /* ── mount ── */
 function mount(){
-  const main=$('admMain');if(!main||$('adm-charpics'))return;
+  const main=$('admMain');if(!main||$('adm-scenes'))return;
   const legacy=$('admLegacy');
-  const a=document.createElement('div');a.id='adm-charpics';a.style.display='none';a.innerHTML=cpHTML();
   const b=document.createElement('div');b.id='adm-scenes';b.style.display='none';b.innerHTML=scHTML();
-  main.insertBefore(a,legacy&&legacy.parentNode===main?legacy:null);main.insertBefore(b,legacy&&legacy.parentNode===main?legacy:null);
+  main.insertBefore(b,legacy&&legacy.parentNode===main?legacy:null);
 }
-window.pixOpen=function(k){mount();if(k==='charpics')return cpOpen();if(k==='scenes')return scOpen();};
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
+window.pixOpen=function(k){mount();mountCharTools();if(k==='scenes')return scOpen();};
+const boot=()=>{mount();mountCharTools();};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();

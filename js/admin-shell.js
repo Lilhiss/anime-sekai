@@ -15,7 +15,7 @@ const setupMsg='<div class="adm-setup">This part needs the admin tables. Run <co
 const NAV=[
   [null,[['home','ti-home','Home']]],
   ['QUEUE',[['review','ti-inbox','Review','q'],['suggestions','ti-bulb','Suggestions','sg'],['messages','ti-mail','Messages','ms']]],
-  ['LIBRARY',[['browse','ti-search','Questions'],['coverage','ti-layout-grid','Coverage'],['charlib','ti-user-circle','Characters'],['charpics','ti-photo-edit','Character pictures'],['scenes','ti-movie','Scene pictures'],['sky','ti-cloud','Sky characters']]],
+  ['LIBRARY',[['browse','ti-search','Questions'],['coverage','ti-layout-grid','Coverage'],['charlib','ti-user-circle','Characters'],['scenes','ti-movie','Scene pictures'],['sky','ti-cloud','Sky characters']]],
   ['TOOLS',[['content','ti-typography','Site copy']]],
   ['COMMUNITY',[['players','ti-users','Players'],['lobbies','ti-broadcast','Live lobbies','lv']]],
   ['SYSTEM',[['audit','ti-history','Activity log']]]
@@ -25,7 +25,6 @@ const INFO={
   browse:['Questions','Search, filter and edit the whole question bank.'],
   coverage:['Coverage','How many questions each topic has, per format.'],
   charlib:['Characters','The characters used in Name the Character.'],
-  charpics:['Character pictures','Find broken or badly shaped Name the Character pictures and swap them.'],
   scenes:['Scene pictures','Upload new scenes from your computer, and edit, replace or delete the ones in the game.'],
   sky:['Sky characters','The faded figures in the main page sky. One solo character shows per visit.'],
   content:['Site copy','Card titles, descriptions, and which formats and modes are open. Changes go live straight away.'],
@@ -35,7 +34,7 @@ const INFO={
   lobbies:['Live lobbies','Every open room. Refreshes every 10 seconds.'],
   audit:['Activity log','Every admin action and who did it.']
 };
-const NEW=['home','players','lobbies','audit','sky','charpics','scenes'];
+const NEW=['home','players','lobbies','audit','sky','scenes'];
 let cur='home',lv=0,lobbyTimer=null;
 
 function counts(){return{q:num('adminCountSubmitted')+num('adminCountReported')+num('adminCountSuspect'),sg:num('adminCountSuggestions'),ms:num('adminCountMessages'),lv};}
@@ -70,7 +69,7 @@ window.admGo=async function(k){
   if(k==='lobbies'){lobbyTimer=setInterval(()=>{if($('page-admin')?.classList.contains('active')&&cur==='lobbies')loadLobbies();},10000);return loadLobbies();}
   if(k==='audit')return loadAudit();
   if(k==='sky')return skyAll();
-  if((k==='charpics'||k==='scenes')&&typeof window.pixOpen==='function')return window.pixOpen(k);
+  if(k==='scenes'&&typeof window.pixOpen==='function')return window.pixOpen(k);
   return _origSwitch(k);
 };
 window.switchAdminSection=function(s){return window.admGo(s);};
@@ -152,7 +151,24 @@ function loadHome(){
   $('admTitle').textContent=tot?tot+(tot===1?' thing is':' things are')+' waiting on you':'All clear';
   $('admDesc').textContent='';
   $('admQueue').innerHTML=Q.map(([k,l,ic,c,id])=>'<button class="adm-qcard" style="--c:'+c+'" onclick="'+(k==='suggestions'||k==='messages'?"admGo('"+k+"')":"adminJump('"+k+"')")+'"><span class="glow"></span><span class="l"><i class="ti '+ic+'"></i>'+l+'</span><span class="n">'+num(id)+'</span></button>').join('');
-  homeThin();homeLobbies();homeActivity();
+  homeStats();homeThin();homeLobbies();homeActivity();
+}
+/* Question counts at a glance (counted by the database, not downloaded). */
+async function homeStats(){
+  const el=$('admStats');if(!el)return;
+  const S=[['total','QUESTIONS IN GAME',"admGo('coverage')",'#F6C98E'],['mc','MULTIPLE CHOICE',"admGo('coverage')"],['type','TYPED',"admGo('coverage')"],['char','CHARACTERS',"admGo('charlib')"],['scene','SCENES',"admGo('scenes')"],['pending','WAITING FOR REVIEW',"adminJump('submitted')",'#c4b5fd'],['week','ADDED THIS WEEK',"admGo('browse')",'#4ade80']];
+  const draw=v=>{el.innerHTML=S.map(([k,l,go,c])=>'<button class="adm-stat'+(k==='total'?' big':'')+'" style="'+(c?'--c:'+c:'')+'" onclick="'+go+'"><b>'+(v[k]==null?'…':Number(v[k]).toLocaleString())+'</b><span>'+l+'</span></button>').join('');};
+  if(!el.innerHTML)draw({});
+  const cnt=f=>f(sb.from('questions').select('id',{count:'exact',head:true})).then(r=>r.error?null:r.count).catch(()=>null);
+  const wk=new Date(Date.now()-7*864e5).toISOString();
+  const [mc,type,char,scene,pending,week,shows]=await Promise.all([
+    cnt(q=>q.eq('status','approved').eq('format','mc')),cnt(q=>q.eq('status','approved').eq('format','type')),
+    cnt(q=>q.eq('status','approved').eq('format','char')),cnt(q=>q.eq('status','approved').eq('format','scene')),
+    cnt(q=>q.eq('status','pending')),cnt(q=>q.gte('created_at',wk)),
+    sb.from('topics').select('id',{count:'exact',head:true}).eq('status','approved').eq('type','anime').then(r=>r.error?null:r.count).catch(()=>null)]);
+  const total=[mc,type,char,scene].every(x=>x==null)?null:[mc,type,char,scene].reduce((s,x)=>s+(x||0),0);
+  draw({total,mc,type,char,scene,pending,week});
+  if(shows!=null){const b=el.querySelector('.adm-stat.big span');if(b)b.textContent='QUESTIONS · '+shows+' SHOWS';}
 }
 function homeThin(){
   const m={};(typeof adminLite!=='undefined'?adminLite:[]).forEach(r=>{if(r.status!=='approved')return;const t=r.topic_value||'General anime';m[t]=(m[t]||0)+1;});

@@ -591,6 +591,13 @@ body:has(#page-admin.active) #mainNav{display:none!important}
 .adm-dot{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 10px #4ade80}
 .adm-empty{padding:18px 4px;font-size:13px;font-weight:700;color:#c3caf0}
 .adm-rows{display:flex;flex-direction:column;gap:8px}
+.adm-stats{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.adm-stat{border:0;border-radius:14px;background:#ffffff08;padding:11px 13px;text-align:left;color:#EEEFF6;font-family:inherit;cursor:pointer;min-width:0}
+.adm-stat:hover{background:#ffffff12}
+.adm-stat b{display:block;font:400 22px 'Lilita One',cursive;color:var(--c,#EEEFF6);line-height:1.1}
+.adm-stat span{display:block;margin-top:3px;font:900 10px 'Nunito',sans-serif;letter-spacing:.06em;color:#c3caf0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adm-stat.big{background:#F6C98E14}
+@media (max-width:1100px){.adm-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .adm-queue{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px}
 .adm-qcard{position:relative;overflow:hidden;border-radius:16px;background:#262d5f;border:1.5px solid #ffffff14;padding:16px 16px 14px;cursor:pointer;text-align:left;color:#EEEFF6;font-family:inherit}
 .adm-qcard:hover{background:#2b3366}
