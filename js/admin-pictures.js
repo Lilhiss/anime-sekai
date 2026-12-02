@@ -71,6 +71,13 @@ const css=`
 .pix-toast button{border:0;border-radius:99px;background:#1f2657;color:#EEEFF6;font:900 12px 'Nunito',sans-serif;padding:6px 12px;cursor:pointer}
 .pix-spin{display:inline-block;width:12px;height:12px;border:2px solid #ffffff40;border-top-color:#F6C98E;border-radius:50%;animation:pixspin .7s linear infinite;vertical-align:-1px;margin-right:4px}
 @keyframes pixspin{to{transform:rotate(360deg)}}
+.pix-tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px;width:100%}
+.pix-tcard{display:flex;flex-direction:column;border:2px solid #ffffff12;border-radius:14px;overflow:hidden;background:#1f2657;padding:0;cursor:pointer;text-align:left;font-family:inherit;transition:border-color .15s,transform .15s}
+.pix-tcard:hover{border-color:#F6C98E80;transform:translateY(-2px)}
+.pix-tcard .pt{display:flex;align-items:center;justify-content:center;aspect-ratio:2/3;background:#ffffff08 center/cover no-repeat;color:#c3caf066;font-size:26px}
+.pix-tcard .nm{padding:7px 9px 2px;font:800 12px 'Nunito',sans-serif;color:#EEEFF6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pix-tcard .ct{padding:0 9px 8px;font:800 11px 'Nunito',sans-serif;color:#c3caf0}.pix-tcard .ct.zero{color:#f87171}
+.pix-tlabel{font:900 11px 'Nunito',sans-serif;letter-spacing:.06em;color:#c3caf0;margin:4px 0 10px;width:100%}
 `;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
@@ -273,6 +280,19 @@ async function picker({name,topic,currentUrl,onPick}){
   }catch(e){if($('pixPkGrid'))grid.innerHTML='<div class="pix-note pix-bad">'+esc(e.message||e)+'</div>';}
 }
 
+/* ── Show grid: shown on empty screens so they list every show (poster, name, count); click one to open it ── */
+const posterOf=t=>{try{return ((typeof ADMIN_POSTERS!=='undefined'&&ADMIN_POSTERS[t])||[])[0]||'';}catch(e){return '';}};
+const countOf=(t,f)=>{try{return typeof ADMIN_TOPIC_COUNTS!=='undefined'&&ADMIN_TOPIC_COUNTS?((ADMIN_TOPIC_COUNTS[t]||{})[f]||0):null;}catch(e){return null;}};
+async function showNames(){try{if(typeof ADMIN_ANIME_TOPICS!=='undefined'&&ADMIN_ANIME_TOPICS.length)return ADMIN_ANIME_TOPICS;}catch(e){}return topics();}
+async function renderShowGrid(el,fmt,unit,onPick,title){
+  if(!el)return;
+  let list;try{list=await showNames();}catch(e){el.innerHTML='<div class="pix-note pix-bad">'+esc(e.message)+'</div>';return;}
+  el.innerHTML='<div style="grid-column:1/-1;width:100%"><div class="pix-tlabel">'+esc(title||'PICK A SHOW')+' · '+list.length+'</div><div class="pix-tgrid">'+list.map(t=>{const p=posterOf(t),n=countOf(t,fmt);
+    return '<button type="button" class="pix-tcard" data-show="'+esc(t)+'" title="'+esc(t)+'">'+(p?'<span class="pt" style="background-image:url(&quot;'+esc(p)+'&quot;)"></span>':'<span class="pt"><i class="ti ti-photo-off"></i></span>')+'<span class="nm">'+esc(t)+'</span>'+(n!=null?'<span class="ct'+(n?'':' zero')+'">'+n.toLocaleString()+' '+unit+'</span>':'')+'</button>';}).join('')+'</div></div>';
+  el._pixPick=onPick;
+  if(!el._pixHooked){el._pixHooked=true;el.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.pix-tcard[data-show]');if(b&&el._pixPick){e.stopPropagation();el._pixPick(b.dataset.show);}});}
+}
+
 /* ════════ CHARACTERS SCREEN: picture tools ════════
    "Change picture" in the character edit window, and "Check pictures" on the Characters screen. */
 window.pixCeChange=function(){
@@ -350,12 +370,22 @@ document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('#
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCtx();});
 window.addEventListener('scroll',closeCtx,true);
 
+function hookCharEmpty(){
+  if(typeof window.fetchCharLibrary!=='function'||window.fetchCharLibrary._pix)return;
+  const orig=window.fetchCharLibrary;
+  const w=async function(){
+    const topic=(($('charLibTopicInput')||{}).value||'').trim(),name=(($('charLibNameInput')||{}).value||'').trim();
+    if(!topic&&!name){const c=$('charLibCount');if(c)c.style.display='none';return renderShowGrid($('charLibGrid'),'char','characters',t=>{if(typeof _charLibPickTopic==='function')_charLibPickTopic(t);},'PICK A SHOW');}
+    return orig.apply(this,arguments);
+  };
+  w._pix=true;window.fetchCharLibrary=w;
+}
 function mountCharTools(){
   const url=$('ceMediaUrl');
   if(url&&!$('pixCeBtn'))url.insertAdjacentHTML('afterend','<div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap"><button type="button" id="pixCeBtn" class="adm-btn" onclick="pixCeChange()"><i class="ti ti-photo-edit" style="font-size:14px"></i> Change picture</button><span style="font-size:11px;font-weight:700;color:var(--muted)">MyAnimeList gallery, a link, or upload and crop. Press Save to keep it.</span></div>');
   const tg=$('charLibAliasToggle');
   if(tg&&!$('pixClCheck')){const b=document.createElement('button');b.id='pixClCheck';b.className=tg.className;b.style.cssText=tg.style.cssText;b.style.display='inline-flex';b.style.alignItems='center';b.style.gap='6px';b.title='Find broken or wrongly shaped pictures. Tip: right-click any character to change its picture.';b.innerHTML='<i class="ti ti-zoom-check" style="font-size:14px"></i> Check pictures';b.onclick=()=>pixClCheck();tg.insertAdjacentElement('afterend',b);}
-  hookCharSave();
+  hookCharSave();hookCharEmpty();
 }
 
 /* ════════ SCENE PICTURES ════════ */
@@ -400,7 +430,10 @@ function scTabs(){
   $('pixScUpload').style.display=scTab==='upload'?'':'none';$('pixScManage').style.display=scTab==='manage'?'':'none';$('pixScLeft').style.display=scTab==='left'?'':'none';
 }
 window.pixScTab=k=>{scTab=k;scTabs();};
-async function scOpen(){scTabs();try{for(const id of ['pixUpTopic','pixMgTopic']){const s=$(id);if(s.options.length<=1)await fillTopics(s,'Pick a show…');}}catch(e){$('pixUpSt').innerHTML='<span class="pix-bad">'+esc(e.message)+'</span>';}}
+async function scOpen(){scTabs();try{for(const id of ['pixUpTopic','pixMgTopic']){const s=$(id);if(s.options.length<=1)await fillTopics(s,'Pick a show…');}}catch(e){$('pixUpSt').innerHTML='<span class="pix-bad">'+esc(e.message)+'</span>';}
+  if(!upTopic)upShowGrid();if(!mgTopic)mgShowGrid();}
+const upShowGrid=()=>renderShowGrid($('pixUpGrid'),'scene','scenes',t=>{$('pixUpTopic').value=t;pixUpTopic();},'PICK A SHOW TO UPLOAD TO');
+const mgShowGrid=()=>renderShowGrid($('pixMgGrid'),'scene','scenes',t=>{$('pixMgTopic').value=t;pixMgLoad();},'PICK A SHOW');
 
 /* ── upload new ── */
 let upFiles=[],upGroups=[],upEntries=[],upSel=new Set(),upTopic='';
@@ -425,7 +458,8 @@ async function sceneAliases(topic,answer){
 window.pixUpTopic=async function(){
   upTopic=$('pixUpTopic').value;$('pixUpPick').disabled=!upTopic;
   $('pixUpMeta').style.display=upTopic?'':'none';
-  if(!upTopic)return;
+  if(!upTopic){upEntries=[];$('pixUpBar').style.display='none';return upShowGrid();}
+  if(!upFiles.length)$('pixUpGrid').innerHTML='';
   $('pixUpAnswer').value=upTopic;pixUpHint();await upLoadAliases();
   if(upFiles.length)upApplyGroups();
 };
@@ -527,7 +561,7 @@ window.pixUpGo=async function(){
 let mgRows=[],mgSel=new Set(),mgTopic='';
 window.pixMgLoad=async function(){
   mgTopic=$('pixMgTopic').value;mgRows=[];mgSel.clear();$('pixMgGrid').innerHTML='';$('pixMgBar').style.display='none';
-  if(!mgTopic){$('pixMgSt').textContent='Pick a show to see the scene pictures that are in the game.';return;}
+  if(!mgTopic){$('pixMgSt').textContent='Pick a show to see the scene pictures that are in the game.';return mgShowGrid();}
   $('pixMgSt').innerHTML=spin+'Loading…';
   try{mgRows=await pagedRows(()=>sb.from('questions').select('id,answer,aliases,media_url,status,created_at').eq('format','scene').eq('topic_value',mgTopic).order('created_at',{ascending:false}));mgRender();}
   catch(e){$('pixMgSt').innerHTML='<span class="pix-bad">'+esc(e.message)+'</span>';}
