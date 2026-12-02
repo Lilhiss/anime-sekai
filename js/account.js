@@ -739,23 +739,8 @@ async function savePfp(){
       // Dev fallback — no Supabase configured, keep data URL in memory
       currentPfp={type:'upload',value:pfpUploadDataUrl};
     } else if(isGuest){
-      // Guest upload — use anon key with deterministic path so re-uploads overwrite
-      const guestPath=`guest/${guestSessionId}/avatar.jpg`;
-      const upRes=await fetch(`${SUPABASE_URL}/storage/v1/object/avatars/${guestPath}`,{
-        method:'POST',
-        headers:{
-          'apikey':SUPABASE_ANON,
-          'Authorization':`Bearer ${SUPABASE_ANON}`,
-          'Content-Type':'image/jpeg',
-          'x-upsert':'true'
-        },
-        body:pfpUploadBlob
-      });
-      if(!upRes.ok){
-        const errBody=await upRes.json().catch(()=>({}));
-        throw new Error(errBody.message||upRes.statusText);
-      }
-      const{data:{publicUrl}}=sb.storage.from('avatars').getPublicUrl(guestPath);
+      // Guest upload: their own folder with their own (anonymous) session, same as accounts
+      const publicUrl=await uploadOwnAvatar(pfpUploadBlob);
       currentPfp={type:'upload',value:publicUrl+'?t='+Date.now()};
       // keep it across refreshes (this browser's guest record + the guest's profile row), like presets
       try{localStorage.setItem('guest_pfp',JSON.stringify(currentPfp));}catch(e){}guestSave();
@@ -908,17 +893,26 @@ function renderGuestPfpPreview(){
     else el.textContent=initial;
   }
 }
+// Guests are signed in anonymously (their own user id + session), so since 2026-12-01 their
+// picture goes to <their id>/avatar.jpg with their own token, exactly like an account's. The
+// storage rules only let each user write their own folder; the old open guest/ folder is closed.
+// Returns the public URL, or throws if there's no session.
+async function uploadOwnAvatar(blob){
+  const{data:{session}}=await sb.auth.getSession();
+  if(!session?.access_token||!currentUserId)throw new Error('No active session. Please reload the page and try again.');
+  const filePath=`${currentUserId}/avatar.jpg`;
+  const upRes=await fetch(`${SUPABASE_URL}/storage/v1/object/avatars/${filePath}`,{
+    method:'POST',
+    headers:{'apikey':SUPABASE_ANON,'Authorization':`Bearer ${session.access_token}`,'Content-Type':'image/jpeg','x-upsert':'true'},
+    body:blob
+  });
+  if(!upRes.ok){const errBody=await upRes.json().catch(()=>({}));throw new Error(errBody.message||upRes.statusText);}
+  return sb.storage.from('avatars').getPublicUrl(filePath).data.publicUrl;
+}
 async function uploadGuestPfp(blob){
   try{
     if(SUPABASE_URL.includes('YOUR_PROJECT'))return; // dev: keep the in-memory data URL
-    const guestPath=`guest/${guestSessionId}/avatar.jpg`;
-    const upRes=await fetch(`${SUPABASE_URL}/storage/v1/object/avatars/${guestPath}`,{
-      method:'POST',
-      headers:{'apikey':SUPABASE_ANON,'Authorization':`Bearer ${SUPABASE_ANON}`,'Content-Type':'image/jpeg','x-upsert':'true'},
-      body:blob
-    });
-    if(!upRes.ok)return;
-    const{data:{publicUrl}}=sb.storage.from('avatars').getPublicUrl(guestPath);
+    const publicUrl=await uploadOwnAvatar(blob);
     currentPfp={type:'upload',value:publicUrl+'?t='+Date.now()};
     try{localStorage.setItem('guest_pfp',JSON.stringify(currentPfp));}catch(e){}guestSave();
     updateNav();
