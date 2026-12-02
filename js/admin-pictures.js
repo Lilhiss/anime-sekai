@@ -102,7 +102,7 @@ async function fetchRetry(url,opts,tries=3){
     await sleep(Math.min(8000,600*Math.pow(2,a)));
   }
 }
-async function getJSON(url){const r=await fetchRetry(url);if(!r.ok)throw new Error('MyAnimeList lookup failed ('+r.status+')');return r.json();}
+async function getJSON(url){let r;try{r=await fetchRetry(url);}catch(e){throw new Error('Couldn’t reach MyAnimeList. Check your connection, or paste a picture link / upload a file below.');}if(!r.ok)throw new Error('MyAnimeList lookup failed ('+r.status+')');return r.json();}
 let topicsCache=null;
 async function topics(){
   if(topicsCache)return topicsCache;
