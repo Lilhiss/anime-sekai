@@ -80,6 +80,7 @@ const css=`
 .pix-tcard .pt{display:flex;align-items:center;justify-content:center;aspect-ratio:2/3;background:#ffffff08 center/cover no-repeat;color:#c3caf066;font-size:26px}
 .pix-tcard .nm{padding:7px 9px 2px;font:800 12px 'Nunito',sans-serif;color:#EEEFF6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pix-tcard .ct{padding:0 9px 8px;font:800 11px 'Nunito',sans-serif;color:#c3caf0}.pix-tcard .ct.zero{color:#f87171}
+.admin-filter.on{border-color:#F6C98E!important;color:#F6C98E!important;background:#F6C98E14!important}
 .pix-tlabel{font:900 11px 'Nunito',sans-serif;letter-spacing:.06em;color:#c3caf0;margin:4px 0 10px;width:100%}
 `;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
@@ -383,12 +384,38 @@ function hookCharEmpty(){
   };
   w._pix=true;window.fetchCharLibrary=w;
 }
+/* Questions screen: a show grid while nothing is picked or searched, and a "Picture questions" toggle. */
+function hookBrowse(){
+  if(typeof window.fetchAdminBrowse!=='function'||window.fetchAdminBrowse._pix)return;
+  const orig=window.fetchAdminBrowse;
+  const w=async function(){
+    const v=id=>((($(id)||{}).value)||'').trim();
+    if(!v('adminTopicFilter')&&!v('adminSearchInput')&&!v('adminFilterFormat')&&!v('adminFilterDiff')&&!window._admPicOnly){
+      const pg=$('adminBrowsePager');if(pg)pg.style.display='none';
+      return renderShowGrid($('adminQuestionList'),'total','questions',t=>{const i=$('adminTopicFilter');if(i)i.value=t;if(typeof toggleAdminTopicClear==='function')toggleAdminTopicClear();if(typeof adminBrowsePage!=='undefined')adminBrowsePage=0;const pg2=$('adminBrowsePager');if(pg2)pg2.style.display='';window.fetchAdminBrowse();},'PICK A SHOW, OR SEARCH ALL QUESTIONS ABOVE');
+    }
+    const pg=$('adminBrowsePager');if(pg)pg.style.display='';
+    return orig.apply(this,arguments);
+  };
+  w._pix=true;window.fetchAdminBrowse=w;
+}
+window.pixTogglePics=function(){
+  window._admPicOnly=!window._admPicOnly;
+  const b=$('pixPicToggle');if(b){b.classList.toggle('on',window._admPicOnly);b.innerHTML='<i class="ti ti-photo" style="font-size:14px"></i> Picture questions'+(window._admPicOnly?' ✓':'');}
+  if(typeof adminBrowsePage!=='undefined')adminBrowsePage=0;
+  window.fetchAdminBrowse();
+};
+function mountBrowseTools(){
+  const bar=$('adminBrowseBar');
+  if(bar&&!$('pixPicToggle')){const ref=$('adminFilterDiff');const b=document.createElement('button');b.type='button';b.id='pixPicToggle';b.className='admin-filter';b.style.cssText='display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap';b.title='Show only multiple-choice and typed questions that have a picture';b.innerHTML='<i class="ti ti-photo" style="font-size:14px"></i> Picture questions';b.onclick=()=>pixTogglePics();(ref||bar.lastElementChild).insertAdjacentElement('afterend',b);}
+  hookBrowse();
+}
 function mountCharTools(){
   const url=$('ceMediaUrl');
   if(url&&!$('pixCeBtn'))url.insertAdjacentHTML('afterend','<div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap"><button type="button" id="pixCeBtn" class="adm-btn" onclick="pixCeChange()"><i class="ti ti-photo-edit" style="font-size:14px"></i> Change picture</button><span style="font-size:11px;font-weight:700;color:var(--muted)">MyAnimeList gallery, a link, or upload and crop. Press Save to keep it.</span></div>');
   const tg=$('charLibAliasToggle');
   if(tg&&!$('pixClCheck')){const b=document.createElement('button');b.id='pixClCheck';b.className=tg.className;b.style.cssText=tg.style.cssText;b.style.display='inline-flex';b.style.alignItems='center';b.style.gap='6px';b.title='Find broken or wrongly shaped pictures. Tip: right-click any character to change its picture.';b.innerHTML='<i class="ti ti-zoom-check" style="font-size:14px"></i> Check pictures';b.onclick=()=>pixClCheck();tg.insertAdjacentElement('afterend',b);}
-  hookCharSave();hookCharEmpty();
+  hookCharSave();hookCharEmpty();mountBrowseTools();
 }
 
 /* ════════ SCENE PICTURES ════════ */

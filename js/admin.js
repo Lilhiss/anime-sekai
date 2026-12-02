@@ -275,6 +275,9 @@ async function fetchAdminBrowse(){
     if(animeFilter)cq=cq.eq('topic_type','anime').eq('topic_value',animeFilter);
     else if(genreFilter)cq=cq.eq('topic_type','genre').eq('topic_value',genreFilter);
     if(qstr)cq=cq.or(`question.ilike.%${qstr}%,answer.ilike.%${qstr}%`);
+    // "Picture questions" toggle: multiple-choice/typed questions that show an image
+    const picOnly=!!window._admPicOnly;
+    if(picOnly)cq=cq.in('format',['mc','type']).not('media_url','is',null);
     const {count}=await cq;
     adminBrowseTotal=count||0;
     // If current page is now out of range, reset to 0
@@ -296,6 +299,7 @@ async function fetchAdminBrowse(){
     if(animeFilter)dq2=dq2.eq('topic_type','anime').eq('topic_value',animeFilter);
     else if(genreFilter)dq2=dq2.eq('topic_type','genre').eq('topic_value',genreFilter);
     if(qstr)dq2=dq2.or(`question.ilike.%${qstr}%,answer.ilike.%${qstr}%`);
+    if(picOnly)dq2=dq2.in('format',['mc','type']).not('media_url','is',null);
     if(browseSort==='date_desc')dq2=dq2.order('created_at',{ascending:false});
     else if(browseSort==='date_asc')dq2=dq2.order('created_at',{ascending:true});
     else dq2=dq2.order('topic_value',{ascending:true,nullsFirst:false});
