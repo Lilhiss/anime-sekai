@@ -58,6 +58,8 @@ const css=`
 .pix-pick button:hover{border-color:#F6C98E}.pix-pick button.cur{border-color:#4ade80}
 .pix-pick img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block}
 .pix-pick span{padding:5px 7px;font:800 11px 'Nunito',sans-serif;color:#EEEFF6;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pix-pick em{display:block;padding:0 7px 6px;margin-top:-3px;font:700 10px 'Nunito',sans-serif;font-style:normal;color:#c3caf0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pix-pick em.ok{color:#4ade80}.pix-pick button.ok{border-color:#4ade8066}
 .pix-drop{display:flex;align-items:center;gap:10px;padding:14px;border-radius:14px;border:2px dashed #ffffff26;color:#c3caf0;font:700 12px 'Nunito',sans-serif;cursor:pointer}
 .pix-drop.over{border-color:#F6C98E;background:#F6C98E10}.pix-drop i{font-size:22px}
 .pix-crop{position:relative;width:300px;height:450px;margin:0 auto;overflow:hidden;border-radius:14px;background:#000;cursor:grab;touch-action:none}
@@ -199,6 +201,21 @@ async function malIdByName(name,topic){
   const list=await malSearch(name);const exact=list.filter(c=>nameKey(c.name)===k);
   return exact.length===1?exact[0].mal_id:{many:exact.length?exact:list.slice(0,12)};
 }
+// Which show a MyAnimeList character is from (search results don't say, so it's looked up per character).
+const showC=new Map();
+function showsOf(id){if(!showC.has(id))showC.set(id,getJSON(TENRAI+'/characters/'+id+'/anime').then(j=>(j.data||[]).filter(x=>x.anime&&x.anime.title).map(x=>({id:x.anime.mal_id,t:x.anime.title,role:x.role}))).catch(()=>null));return showC.get(id);}
+function pickShow(list,aid){
+  if(!list)return {t:'Show unknown'};if(!list.length)return {t:'No anime listed'};
+  const hit=aid&&list.find(x=>x.id===aid);if(hit)return {t:hit.t,ok:true};
+  const main=list.filter(x=>!/movie|special|ova|recap|picture drama|music|commercial/i.test(x.t));
+  const p=main.find(x=>x.role==='Main')||main[0]||list[0];
+  return {t:p.t+(list.length>1?' +'+(list.length-1)+' more':'')};
+}
+async function labelShows(grid,aid){
+  const q=[...grid.querySelectorAll('em[data-show]')].filter(e=>!e.dataset.done);
+  const worker=async()=>{while(q.length){const e=q.shift();e.dataset.done=1;const r=pickShow(await showsOf(+e.dataset.show),aid);if(!e.isConnected)continue;e.textContent=r.t;e.title=r.t;if(r.ok){e.classList.add('ok');e.textContent='✓ '+r.t;e.closest('button').classList.add('ok');}}};
+  await Promise.all(Array.from({length:3},worker));
+}
 const thumbOf=c=>(c.images&&((c.images.jpg&&c.images.jpg.image_url)||(c.images.webp&&c.images.webp.image_url)))||'';
 
 /* Picture picker: MAL gallery, paste a link, save a copy, or upload + crop. onPick(url) saves it. */
@@ -234,12 +251,14 @@ async function picker({name,topic,currentUrl,onPick}){
       const m=mal||{};const cands=m.many||m.cands||[];const pool=m.roster||null;
       $('pixPkNote').textContent=m.many?'Several characters share this name. Pick the right one:':'No exact match in '+(topic||'MyAnimeList')+'’s cast. Search by name, or pick below:';
       $('pixPkSearch').innerHTML='<div class="pix-bar"><input class="pix-in" id="pixPkQ" value="'+esc(name)+'" placeholder="Search characters…"><button class="adm-btn" data-all>Search all of MyAnimeList</button></div>';
-      const paint=l=>{grid.innerHTML=l.length?l.map(c=>'<button data-mal="'+c.mal_id+'"><img src="'+esc(thumbOf(c))+'" alt="" loading="lazy"><span title="'+esc(c.name)+'">'+esc(c.name)+'</span></button>').join(''):'<div class="pix-note">No characters match. Try part of the name.</div>';};
-      paint(cands);
+      const aid=await animeMalFor(topic);
+      // fromCast: the list came from this show's own cast, so the show is already known.
+      const paint=(l,fromCast)=>{grid.innerHTML=l.length?l.map(c=>'<button data-mal="'+c.mal_id+'"'+(fromCast?' class="ok"':'')+'><img src="'+esc(thumbOf(c))+'" alt="" loading="lazy"><span title="'+esc(c.name)+'">'+esc(c.name)+'</span>'+(fromCast?'<em class="ok">✓ '+esc(topic)+'</em>':'<em data-show="'+c.mal_id+'">Finding show…</em>')+'</button>').join(''):'<div class="pix-note">No characters match. Try part of the name.</div>';if(!fromCast)labelShows(grid,aid);};
+      paint(cands,!!pool);
       mal=await new Promise(res=>{
         const q=$('pixPkQ');let t=null;
-        q.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(()=>{const v=q.value.trim();if(pool&&v)paint(rankRoster(pool,v,48));else if(!v)paint(cands);},150);});
-        box.querySelector('[data-all]').addEventListener('click',async ev=>{ev.stopPropagation();const v=q.value.trim();if(!v)return;grid.innerHTML='<div class="pix-note">'+spin+'Searching…</div>';try{paint(await malSearch(v));}catch(err){grid.innerHTML='<div class="pix-note pix-bad">'+esc(err.message)+'</div>';}});
+        q.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(()=>{const v=q.value.trim();if(pool&&v)paint(rankRoster(pool,v,48),true);else if(!v)paint(cands,!!pool);},150);});
+        box.querySelector('[data-all]').addEventListener('click',async ev=>{ev.stopPropagation();const v=q.value.trim();if(!v)return;grid.innerHTML='<div class="pix-note">'+spin+'Searching…</div>';try{paint(await malSearch(v),false);}catch(err){grid.innerHTML='<div class="pix-note pix-bad">'+esc(err.message)+'</div>';}});
         grid.addEventListener('click',function f(ev){const b=ev.target.closest('[data-mal]');if(!b)return;ev.stopPropagation();grid.removeEventListener('click',f,true);$('pixPkSearch').innerHTML='';res(+b.dataset.mal);},true);
       });
       $('pixPkNote').textContent='Pictures from this character’s MyAnimeList gallery.';
