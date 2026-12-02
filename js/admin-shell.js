@@ -16,7 +16,7 @@ const NAV=[
   [null,[['home','ti-home','Home']]],
   ['QUEUE',[['review','ti-inbox','Review','q'],['suggestions','ti-bulb','Suggestions','sg'],['messages','ti-mail','Messages','ms']]],
   ['LIBRARY',[['browse','ti-search','Questions'],['coverage','ti-layout-grid','Coverage'],['charlib','ti-user-circle','Characters'],['charpics','ti-photo-edit','Character pictures'],['scenes','ti-movie','Scene pictures'],['sky','ti-cloud','Sky characters']]],
-  ['TOOLS',[['import','ti-file-upload','Import'],['romanize','ti-language','Romanize'],['leaks','ti-eye-off','Answer leaks'],['content','ti-typography','Site copy']]],
+  ['TOOLS',[['content','ti-typography','Site copy']]],
   ['COMMUNITY',[['players','ti-users','Players'],['lobbies','ti-broadcast','Live lobbies','lv']]],
   ['SYSTEM',[['audit','ti-history','Activity log']]]
 ];
@@ -28,9 +28,6 @@ const INFO={
   charpics:['Character pictures','Find broken or badly shaped Name the Character pictures and swap them.'],
   scenes:['Scene pictures','Upload new scenes from your computer, and edit, replace or delete the ones in the game.'],
   sky:['Sky characters','The faded figures in the main page sky. One solo character shows per visit.'],
-  import:['Import','Add many questions at once, or send a batch through AI to rewrite.'],
-  romanize:['Romanize','Find names with long vowels (ou, uu) and shorten them.'],
-  leaks:['Answer leaks','Questions whose wording gives the answer away.'],
   content:['Site copy','Card titles, descriptions, and which formats and modes are open. Changes go live straight away.'],
   suggestions:['Suggestions','Topics players have asked for.'],
   messages:['Messages','From the contact form in the footer.'],
@@ -305,10 +302,7 @@ const WRAP={
   bulkApprove:()=>{const ids=bulkIds();return {e:['APPROVED',ids.length+' questions',null,'questions'],snap:snapField(ids,'status')};},
   bulkSendToReview:()=>{const ids=bulkIds();return {e:['SENT TO REVIEW',ids.length+' questions',null,'questions'],snap:snapField(ids,'status')};},
   bulkDelete:()=>{const ids=bulkIds();return {e:['DELETED',ids.length+' questions',null,'questions'],snap:snapRows(ids)};},
-  bulkDiff:d=>{const ids=bulkIds();return {e:['CHANGED LEVEL',ids.length+' questions','to '+d,'questions'],snap:snapField(ids,'difficulty')};},
-  adminImportConfirm:()=>{let n=0;try{n=_importParsed.length;}catch(e){}return {e:['IMPORTED',n+' questions',null,'imports']};},
-  adminRewriteConfirm:()=>{let n=0;try{n=_rewriteParsed.filter(r=>!r.collision).length;}catch(e){}return {e:['REWROTE',n+' questions',null,'imports']};},
-  confirmRomanize:()=>{let n=0;try{n=_romanizeCandidates.filter(r=>r.selected).length;}catch(e){}return {e:['ROMANIZED',n+' names',null,'content']};}
+  bulkDiff:d=>{const ids=bulkIds();return {e:['CHANGED LEVEL',ids.length+' questions','to '+d,'questions'],snap:snapField(ids,'difficulty')};}
 };
 Object.entries(WRAP).forEach(([fn,mk])=>{
   const f=window[fn];if(typeof f!=='function')return;

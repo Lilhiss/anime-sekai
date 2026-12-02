@@ -2768,14 +2768,11 @@ new MutationObserver(sync).observe(chips,{childList:true});sync();})();
         <button class="admin-section-btn" id="adminSecCoverage" onclick="switchAdminSection('coverage')"><i class="ti ti-layout-grid" style="font-size:15px"></i> Coverage</button>
         <button class="admin-section-btn" id="adminSecCharLib" onclick="switchAdminSection('charlib')"><i class="ti ti-user-circle" style="font-size:15px"></i> Characters</button>
         <div class="admin-section-divider" role="separator"></div>
-        <button class="admin-section-btn" id="adminSecImport" onclick="switchAdminSection('import')"><i class="ti ti-file-upload" style="font-size:15px"></i> Import</button>
         <button class="admin-section-btn" id="adminSecContent" onclick="switchAdminSection('content')"><i class="ti ti-typography" style="font-size:15px"></i> Content</button>
         <div class="admin-more-wrap">
           <button class="admin-section-btn" id="adminSecMore" onclick="_toggleAdminMoreMenu()"><i class="ti ti-dots" style="font-size:15px"></i> More <i class="ti ti-chevron-down" style="font-size:13px"></i></button>
           <div class="admin-more-menu" id="adminMoreMenu">
             <button class="admin-more-item" id="adminSecSuggestions" onclick="_pickAdminMore('suggestions')"><i class="ti ti-bulb" style="font-size:15px"></i> Suggestions <span class="admin-tab-count" id="adminCountSuggestions" style="display:none"></span></button>
-            <button class="admin-more-item" id="adminSecRomanize" onclick="_pickAdminMore('romanize')"><i class="ti ti-language" style="font-size:15px"></i> Romanize</button>
-            <button class="admin-more-item" id="adminSecLeaks" onclick="_pickAdminMore('leaks')"><i class="ti ti-eye-off" style="font-size:15px"></i> Answer Leaks</button>
             <button class="admin-more-item" id="adminSecMessages" onclick="_pickAdminMore('messages')"><i class="ti ti-mail" style="font-size:15px"></i> Messages <span class="admin-tab-count" id="adminCountMessages" style="display:none"></span></button>
           </div>
         </div>
@@ -2802,57 +2799,6 @@ new MutationObserver(sync).observe(chips,{childList:true});sync();})();
       <div id="covBulkBarWrap"></div>
       <div id="adminCoverage" class="slide-in" style="display:none"></div>
       <div id="adminSuggestions" class="slide-in" style="display:none;flex-direction:column;gap:12px"></div>
-      <div id="adminRomanize" class="slide-in" style="display:none;flex-direction:column;gap:18px">
-        <!-- Header -->
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <div style="font-family:'Lilita One',cursive;font-size:18px;color:var(--text);display:flex;align-items:center;gap:8px"><i class="ti ti-language" style="color:var(--accent)"></i> Romanize Character Names</div>
-          <span style="font-size:13px;color:var(--muted)">Finds names containing <code style="background:var(--bg3);padding:1px 5px;border-radius:4px;font-size:12px">ou</code> or <code style="background:var(--bg3);padding:1px 5px;border-radius:4px;font-size:12px">uu</code> and converts them to <code style="background:var(--bg3);padding:1px 5px;border-radius:4px;font-size:12px">o</code> / <code style="background:var(--bg3);padding:1px 5px;border-radius:4px;font-size:12px">u</code>.</span>
-        </div>
-        <!-- Controls -->
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <div style="position:relative;display:inline-flex;align-items:center;min-width:200px">
-            <input id="romanizeTopicInput" class="admin-filter" placeholder="Select a topic…" autocomplete="off" style="min-width:200px;padding-right:28px;width:100%" oninput="_romanizeTopicSuggest()" onkeydown="_romanizeTopicKey(event)" onblur="_romanizeTopicBlur()">
-            <button id="romanizeTopicClear" onclick="document.getElementById('romanizeTopicInput').value='';document.getElementById('romanizeTopicClear').style.display='none';document.getElementById('romanizeResults').innerHTML='';document.getElementById('romanizeConfirmBar').style.display='none';document.getElementById('romanizeTopicInput').focus()" style="display:none;position:absolute;right:8px;background:none;border:none;color:var(--muted);cursor:pointer;padding:0;line-height:1" title="Clear"><i class="ti ti-x" style="font-size:13px"></i></button>
-            <div id="romanizeTopicDrop" class="admin-topic-suggest"></div>
-          </div>
-          <button onclick="fetchRomanizeCandidates()" style="background:var(--accent-soft);border:1px solid var(--border2);color:var(--accent);font-family:'Nunito',sans-serif;font-size:13px;font-weight:800;padding:9px 18px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px"><i class="ti ti-search" style="font-size:14px"></i> Find candidates</button>
-          <label style="display:inline-flex;align-items:center;gap:7px;font-family:'Nunito',sans-serif;font-size:13px;font-weight:800;color:var(--muted);cursor:pointer;user-select:none"><input type="checkbox" id="romanizeIncludeAliases" checked onchange="fetchRomanizeCandidates()" style="accent-color:var(--accent);width:15px;height:15px;cursor:pointer"> Include aliases</label>
-          <div id="romanizeStatus" style="font-size:13px;color:var(--muted)"></div>
-        </div>
-        <!-- Results list -->
-        <div id="romanizeResults" style="display:flex;flex-direction:column;gap:8px"></div>
-        <!-- Confirm bar -->
-        <div id="romanizeConfirmBar" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px;background:var(--bg2);border:1px solid var(--border2);border-radius:12px;position:sticky;bottom:16px">
-          <span id="romanizeConfirmCount" style="font-size:13px;font-weight:800;color:var(--text);flex:1"></span>
-          <button onclick="confirmRomanize()" id="romanizeConfirmBtn" style="background:var(--accent);border:none;color:#fff;font-family:'Nunito',sans-serif;font-size:13px;font-weight:800;padding:10px 22px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px"><i class="ti ti-check" style="font-size:14px"></i> Confirm &amp; Save</button>
-        </div>
-      </div>
-      <div id="adminLeaks" class="slide-in" style="display:none;flex-direction:column;gap:18px">
-        <!-- Header -->
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <div style="font-family:'Lilita One',cursive;font-size:18px;color:var(--text);display:flex;align-items:center;gap:8px"><i class="ti ti-eye-off" style="color:var(--accent)"></i> Answer Leaks</div>
-          <span style="font-size:13px;color:var(--muted)">Finds questions that contain a word from their own answer — a spoiler hiding in plain sight.</span>
-        </div>
-        <!-- Controls -->
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <select id="leaksStatusFilter" class="admin-filter" onchange="fetchLeakCandidates()">
-            <option value="approved">Approved only</option>
-            <option value="all">All statuses</option>
-            <option value="pending">Pending only</option>
-          </select>
-          <select id="leaksFormatFilter" class="admin-filter" onchange="fetchLeakCandidates()">
-            <option value="">All formats</option>
-            <option value="mc">Multiple Choice</option>
-            <option value="type">Type Answer</option>
-            <option value="char">Name Character</option>
-            <option value="scene">Guess the Scene</option>
-          </select>
-          <button onclick="fetchLeakCandidates()" style="background:var(--accent-soft);border:1px solid var(--border2);color:var(--accent);font-family:'Nunito',sans-serif;font-size:13px;font-weight:800;padding:9px 18px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px"><i class="ti ti-search" style="font-size:14px"></i> Scan for leaks</button>
-          <div id="leaksStatus" style="font-size:13px;color:var(--muted)"></div>
-        </div>
-        <!-- Results list -->
-        <div id="leaksResults" style="display:flex;flex-direction:column;gap:8px"></div>
-      </div>
       <div id="adminMessages" class="slide-in" style="display:none;flex-direction:column;gap:14px"></div>
       <div id="adminCharLib" class="slide-in" style="display:none;flex-direction:column;gap:16px">
         <!-- Toolbar -->
@@ -2894,47 +2840,12 @@ new MutationObserver(sync).observe(chips,{childList:true});sync();})();
         <!-- Grid -->
         <div id="charLibGrid"></div>
       </div>
-      <div id="adminImport" class="slide-in" style="display:none;flex-direction:column;gap:16px">
-        <div style="font-size:13px;color:var(--muted);line-height:1.6">Paste one or more SQL INSERT batches below. Questions already in the database will be skipped automatically.</div>
-        <textarea id="adminImportInput" placeholder="Paste SQL here…" oninput="adminImportParse()" style="width:100%;min-height:180px;background:var(--bg3);border:1.5px solid var(--border2);border-radius:12px;padding:14px;color:var(--text);font-family:'Nunito',sans-serif;font-size:13px;font-weight:600;outline:none;resize:vertical;line-height:1.6"></textarea>
-        <div id="adminImportSummary" style="display:none;flex-direction:column;gap:6px;background:var(--accent-soft);border:1px solid var(--border2);border-radius:12px;padding:14px 16px">
-          <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
-            <span id="adminImportStatParsed" style="font-size:13px;font-weight:800;color:var(--text)"></span>
-            <span id="adminImportStatDups" style="font-size:13px;font-weight:800;color:#f87171"></span>
-            <span id="adminImportStatNew" style="font-size:13px;font-weight:800;color:#4ade80"></span>
-          </div>
-        </div>
-        <div id="adminImportPreview" style="display:none;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;padding-right:4px;scrollbar-width:thin;scrollbar-color:var(--border2) transparent"></div>
-        <div id="adminImportActions" style="display:none;flex-direction:column;gap:8px">
-          <button id="adminImportBtn" onclick="adminImportConfirm()" style="font-family:'Lilita One',cursive;font-size:16px;background:var(--accent);border:none;padding:13px;border-radius:12px;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;letter-spacing:.3px;transition:opacity .2s"><i class="ti ti-database-import" style="font-size:17px"></i> Import Questions</button>
-          <div id="adminImportResult" style="display:none;text-align:center;font-size:13px;font-weight:800;color:#4ade80;padding:8px"></div>
-        </div>
-        <div style="height:1px;background:var(--border);margin:6px 0"></div>
-        <div style="font-family:'Lilita One',cursive;font-size:15px;color:var(--text);display:flex;align-items:center;gap:8px"><i class="ti ti-replace" style="font-size:17px"></i> Bulk Rewrite (updates existing questions)</div>
-        <div style="font-size:13px;color:var(--muted);line-height:1.6">Paste an AI-rewritten <code>[ID:...]</code> export from Browse → Export for Rewrite. Matched rows are updated in place by ID — nothing is deleted or duplicated, and IDs/stats/links are preserved.</div>
-        <textarea id="adminRewriteInput" placeholder="Paste [ID:...] rewritten lines here…" oninput="adminRewriteParse()" style="width:100%;min-height:180px;background:var(--bg3);border:1.5px solid var(--border2);border-radius:12px;padding:14px;color:var(--text);font-family:'Nunito',sans-serif;font-size:13px;font-weight:600;outline:none;resize:vertical;line-height:1.6"></textarea>
-        <div id="adminRewriteSummary" style="display:none;flex-direction:column;gap:6px;background:var(--accent-soft);border:1px solid var(--border2);border-radius:12px;padding:14px 16px">
-          <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
-            <span id="adminRewriteStatParsed" style="font-size:13px;font-weight:800;color:var(--text)"></span>
-            <span id="adminRewriteStatMatched" style="font-size:13px;font-weight:800;color:#4ade80"></span>
-            <span id="adminRewriteStatReview" style="font-size:13px;font-weight:800;color:#fbbf24"></span>
-            <span id="adminRewriteStatRejected" style="font-size:13px;font-weight:800;color:#f87171"></span>
-            <span id="adminRewriteStatSkipped" style="font-size:13px;font-weight:800;color:#f87171"></span>
-          </div>
-        </div>
-        <div id="adminRewritePreview" style="display:none;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;padding-right:4px;scrollbar-width:thin;scrollbar-color:var(--border2) transparent"></div>
-        <div id="adminRewriteActions" style="display:none;flex-direction:column;gap:8px">
-          <button id="adminRewriteBtn" onclick="adminRewriteConfirm()" style="font-family:'Lilita One',cursive;font-size:16px;background:var(--accent);border:none;padding:13px;border-radius:12px;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;letter-spacing:.3px;transition:opacity .2s"><i class="ti ti-replace" style="font-size:17px"></i> Update Questions</button>
-          <div id="adminRewriteResult" style="display:none;text-align:center;font-size:13px;font-weight:800;color:#4ade80;padding:8px"></div>
-        </div>
-      </div>
       <div id="adminContent" class="slide-in" style="display:none;flex-direction:column;gap:22px"></div>
       <!-- Bulk action bar (hidden until selections exist) -->
       <div id="adminBulkBar" class="admin-bulk-bar slide-in" style="display:none">
         <span class="admin-bulk-bar-count" id="adminBulkCount">0 selected</span>
         <button class="admin-bulk-btn approve-bulk" id="adminBulkApprove" onclick="bulkApprove()"><i class="ti ti-check" style="font-size:12px"></i> Approve</button>
         <button class="admin-bulk-btn" id="adminBulkSendToReview" onclick="bulkSendToReview()" title="Send selected approved questions back to the Submitted review queue"><i class="ti ti-rotate" style="font-size:12px"></i> Send to Review</button>
-        <button class="admin-bulk-btn" onclick="exportSelectedForRewrite()" title="Download selected questions tagged with their IDs, ready to paste into an AI tool for rewriting"><i class="ti ti-file-export" style="font-size:12px"></i> Export for Rewrite</button>
         <button class="admin-bulk-btn" onclick="bulkDiff('easy')"><i class="ti ti-circle-half-2" style="font-size:12px"></i> → Easy</button>
         <button class="admin-bulk-btn" onclick="bulkDiff('normal')"><i class="ti ti-circle-half-2" style="font-size:12px"></i> → Normal</button>
         <button class="admin-bulk-btn" onclick="bulkDiff('hard')"><i class="ti ti-flame" style="font-size:12px"></i> → Hard</button>
