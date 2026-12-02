@@ -171,7 +171,9 @@ async function homeStats(){
   if(shows!=null){const b=el.querySelector('.adm-stat.big span');if(b)b.textContent='QUESTIONS · '+shows+' SHOWS';}
 }
 function homeThin(){
-  const m={};(typeof adminLite!=='undefined'?adminLite:[]).forEach(r=>{if(r.status!=='approved')return;const t=r.topic_value||'General anime';m[t]=(m[t]||0)+1;});
+  const m={};
+  if(typeof ADMIN_TOPIC_COUNTS!=='undefined'&&ADMIN_TOPIC_COUNTS){(typeof ADMIN_ANIME_TOPICS!=='undefined'?ADMIN_ANIME_TOPICS:[]).forEach(t=>{m[t]=(ADMIN_TOPIC_COUNTS[t]||{}).total||0;});}
+  else (typeof adminLite!=='undefined'?adminLite:[]).forEach(r=>{if(r.status!=='approved')return;const t=r.topic_value||'General anime';m[t]=(m[t]||0)+1;});
   const rows=Object.entries(m).sort((a,b)=>a[1]-b[1]).slice(0,4);
   $('admThin').innerHTML=rows.length?rows.map(([t,n])=>'<div class="adm-bar" onclick="admGo(\'coverage\')"><span>'+esc(t)+'</span><i><b style="width:'+Math.min(100,n)+'%"></b></i><em>'+n+'</em></div>').join(''):'<div class="adm-empty">Loading…</div>';
 }

@@ -312,11 +312,49 @@ function hookCharSave(){
   };
   wrapped._pix=true;window.saveCharEdit=wrapped;
 }
+/* Right-click a character card for quick actions (no need to open the edit window). */
+function charCardInfo(card){
+  const img=card.querySelector('img.char-lib-img');
+  return {id:card.id.replace('charlib-card-',''),name:(card.querySelector('.char-lib-name')||{}).textContent||'',topic:(card.querySelector('.char-lib-topic')||{}).textContent||'',url:img?img.getAttribute('src'):'',img};
+}
+function closeCtx(){const m=$('pixCtx');if(m)m.remove();}
+function quickPicture(card){
+  const c=charCardInfo(card);
+  picker({name:c.name,topic:c.topic,currentUrl:c.url,onPick:async u=>{
+    await gate();
+    await backup([c.id],'char-picture-swap-'+today());
+    const {error}=await sb.from('questions').update({media_url:u}).eq('id',c.id);if(error)throw new Error(error.message);
+    logAct('CHANGED PICTURE',c.name+' ('+c.topic+')',null);
+    const show=src=>{let img=card.querySelector('img.char-lib-img');if(img){img.src=src;img.style.display='';const ph=img.nextElementSibling;if(ph&&ph.classList.contains('char-lib-no-img'))ph.style.display='none';}card.style.outline='';card.querySelectorAll('.pix-badge').forEach(x=>x.remove());};
+    show(u);
+    toast('Picture changed for '+esc(c.name)+'.',{undo:async()=>{const {error:e}=await sb.from('questions').update({media_url:c.url||null}).eq('id',c.id);if(e)throw new Error(e.message);show(c.url);}});
+  }});
+}
+document.addEventListener('contextmenu',e=>{
+  const card=e.target.closest&&e.target.closest('#adminCharLib [id^="charlib-card-"]');
+  if(!card)return;
+  e.preventDefault();closeCtx();
+  const c=charCardInfo(card);
+  const m=document.createElement('div');m.id='pixCtx';
+  m.style.cssText='position:fixed;z-index:10060;min-width:190px;padding:6px;border-radius:14px;background:#2b336b;border:1.5px solid #ffffff1f;box-shadow:0 12px 32px #0009;font:800 13px Nunito,sans-serif';
+  const item=(k,ic,l)=>'<button data-k="'+k+'" style="display:flex;align-items:center;gap:9px;width:100%;padding:9px 11px;border:0;border-radius:9px;background:none;color:#EEEFF6;font:inherit;cursor:pointer;text-align:left" onmouseover="this.style.background=\'#ffffff14\'" onmouseout="this.style.background=\'none\'"><i class="ti '+ic+'" style="font-size:15px"></i>'+l+'</button>';
+  m.innerHTML='<div style="padding:6px 11px 7px;font:900 11px Nunito,sans-serif;letter-spacing:.05em;color:#c3caf0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px">'+esc(c.name)+'</div>'+item('pic','ti-photo-edit','Change picture')+(c.url?item('zoom','ti-arrows-diagonal','View full size'):'')+item('edit','ti-pencil','Edit details');
+  document.body.appendChild(m);
+  const r=m.getBoundingClientRect();m.style.left=Math.min(e.clientX,innerWidth-r.width-8)+'px';m.style.top=Math.min(e.clientY,innerHeight-r.height-8)+'px';
+  m.addEventListener('click',ev=>{const b=ev.target.closest('[data-k]');if(!b)return;closeCtx();
+    if(b.dataset.k==='pic')quickPicture(card);
+    else if(b.dataset.k==='zoom')zoom(c.url,c.name);
+    else if(b.dataset.k==='edit'&&typeof openCharEdit==='function')openCharEdit(c.id);});
+});
+document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('#pixCtx'))closeCtx();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCtx();});
+window.addEventListener('scroll',closeCtx,true);
+
 function mountCharTools(){
   const url=$('ceMediaUrl');
   if(url&&!$('pixCeBtn'))url.insertAdjacentHTML('afterend','<div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap"><button type="button" id="pixCeBtn" class="adm-btn" onclick="pixCeChange()"><i class="ti ti-photo-edit" style="font-size:14px"></i> Change picture</button><span style="font-size:11px;font-weight:700;color:var(--muted)">MyAnimeList gallery, a link, or upload and crop. Press Save to keep it.</span></div>');
   const tg=$('charLibAliasToggle');
-  if(tg&&!$('pixClCheck')){const b=document.createElement('button');b.id='pixClCheck';b.className=tg.className;b.style.cssText=tg.style.cssText;b.style.display='inline-flex';b.style.alignItems='center';b.style.gap='6px';b.title='Find broken or wrongly shaped pictures';b.innerHTML='<i class="ti ti-zoom-check" style="font-size:14px"></i> Check pictures';b.onclick=()=>pixClCheck();tg.insertAdjacentElement('afterend',b);}
+  if(tg&&!$('pixClCheck')){const b=document.createElement('button');b.id='pixClCheck';b.className=tg.className;b.style.cssText=tg.style.cssText;b.style.display='inline-flex';b.style.alignItems='center';b.style.gap='6px';b.title='Find broken or wrongly shaped pictures. Tip: right-click any character to change its picture.';b.innerHTML='<i class="ti ti-zoom-check" style="font-size:14px"></i> Check pictures';b.onclick=()=>pixClCheck();tg.insertAdjacentElement('afterend',b);}
   hookCharSave();
 }
 

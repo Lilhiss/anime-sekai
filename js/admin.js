@@ -15,6 +15,19 @@ function toggleAdminSearchClear(){const v=document.getElementById('adminSearchIn
 function toggleAdminTopicClear(){const v=document.getElementById('adminTopicFilter')?.value;const btn=document.getElementById('adminTopicClear');if(btn)btn.style.display=v?'block':'none';}
 let adminSection='review';
 let adminLite=[];        // lightweight rows — always loaded on panel open, drives stats/badges/coverage
+// adminLite is capped at 5,000 rows (the bank has far more), so per-topic counts and the
+// Reported/Suspect numbers come from the database instead (admin_topic_counts / admin_review_counts).
+let ADMIN_TOPIC_COUNTS=null, adminTrueReported=null, adminTrueSuspect=null;
+async function loadAdminCountsFromDb(){
+  try{
+    const [{data:tc,error:te},{data:rc,error:re}]=await Promise.all([sb.rpc('admin_topic_counts'),sb.rpc('admin_review_counts')]);
+    if(!te&&tc){const m={};tc.forEach(r=>{const t=r.topic_value||'';const c=m[t]||(m[t]={mc:0,type:0,char:0,scene:0,total:0});const n=Number(r.n)||0;c[r.format]=(c[r.format]||0)+n;c.total+=n;});ADMIN_TOPIC_COUNTS=m;}
+    if(!re&&rc&&rc[0]){adminTrueReported=Number(rc[0].reported)||0;adminTrueSuspect=Number(rc[0].suspect)||0;}
+  }catch(e){}
+}
+// Re-reads only the Reported/Suspect numbers (cheap) after an action changes them.
+let _reviewCountT=null;
+function refreshReviewCountsSoon(){clearTimeout(_reviewCountT);_reviewCountT=setTimeout(async()=>{try{const {data,error}=await sb.rpc('admin_review_counts');if(error||!data||!data[0])return;adminTrueReported=Number(data[0].reported)||0;adminTrueSuspect=Number(data[0].suspect)||0;const set=(id,n)=>{const el=document.getElementById(id);if(el)el.textContent=id.startsWith('adminCount')?(n>0?n:''):n;};set('adminCountReported',adminTrueReported);set('adminCountSuspect',adminTrueSuspect);set('ahReported',adminTrueReported);set('ahSuspect',adminTrueSuspect);}catch(e){}},500);}
 let adminReviewRows=[];  // current page of full rows for the active Review tab
 let adminBrowseRows=[];  // current page of full rows for Browse
 let adminBrowseTotal=0;  // server-reported total matching Browse filters (for pager)
@@ -94,6 +107,7 @@ async function loadAdminData(force){
     adminTrueTotal=tc||0;
     adminTrueApproved=ac||0;
     adminTruePending=pc||0;
+    await loadAdminCountsFromDb();
     _adminLiteAt=Date.now();
   }catch(e){adminLite=[];adminTrueTotal=0;adminTrueApproved=0;adminTruePending=0;}
   renderAdminStats();renderAdminBadges();renderAdminSection();
@@ -300,8 +314,8 @@ function renderAdminStats(){
   const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
   const src=adminLite; // lightweight rows always available
   const pending=adminTruePending||src.filter(q=>q.status==='pending').length;
-  const reported=src.filter(q=>q.report_count>0).length;
-  const suspect=src.filter(_adminIsSuspect).length;
+  const reported=adminTrueReported!=null?adminTrueReported:src.filter(q=>q.report_count>0).length;
+  const suspect=adminTrueSuspect!=null?adminTrueSuspect:src.filter(_adminIsSuspect).length;
   set('ahPending',pending);set('ahReported',reported);set('ahSuspect',suspect);
   const glow=(id,n)=>{const el=document.getElementById(id);if(el)el.classList.toggle('glow',n>0);};
   glow('ahPendingItem',pending);glow('ahReportedItem',reported);glow('ahSuspectItem',suspect);
@@ -309,10 +323,11 @@ function renderAdminStats(){
   const total=adminTrueTotal||src.length;
   const approved=adminTrueApproved||src.filter(q=>q.status==='approved').length;
   const approvedSrc=src.filter(q=>q.status==='approved');
-  const approvedMC=approvedSrc.filter(q=>q.format==='mc').length;
-  const approvedType=approvedSrc.filter(q=>q.format==='type').length;
-  const approvedChar=approvedSrc.filter(q=>q.format==='char').length;
-  const approvedScene=approvedSrc.filter(q=>q.format==='scene').length;
+  const fmtSum=f=>ADMIN_TOPIC_COUNTS?Object.values(ADMIN_TOPIC_COUNTS).reduce((s,c)=>s+(c[f]||0),0):approvedSrc.filter(q=>q.format===f).length;
+  const approvedMC=fmtSum('mc');
+  const approvedType=fmtSum('type');
+  const approvedChar=fmtSum('char');
+  const approvedScene=fmtSum('scene');
   const linkedPairs=approvedSrc.filter(q=>q.format==='type'&&q.source_id).length;
   const fmtBreakdown=' (MC '+approvedMC.toLocaleString()+' · Type '+approvedType.toLocaleString()+(linkedPairs>0?' ('+linkedPairs.toLocaleString()+' 🔗)':'')+' · Char '+approvedChar.toLocaleString()+' · Scene '+approvedScene.toLocaleString()+')';
   const sumEl=document.getElementById('adminSummary');if(sumEl)sumEl.textContent=total.toLocaleString()+' questions · '+approved.toLocaleString()+' approved'+fmtBreakdown+' · '+plays.toLocaleString()+' plays';
@@ -321,8 +336,9 @@ function renderAdminBadges(){
   const set=(id,n)=>{const el=document.getElementById(id);if(el)el.textContent=n>0?n:'';};
   const src=adminLite; // lightweight rows always available
   set('adminCountSubmitted',adminTruePending||src.filter(q=>q.status==='pending').length);
-  set('adminCountReported',src.filter(q=>q.report_count>0).length);
-  set('adminCountSuspect',src.filter(_adminIsSuspect).length);
+  set('adminCountReported',adminTrueReported!=null?adminTrueReported:src.filter(q=>q.report_count>0).length);
+  set('adminCountSuspect',adminTrueSuspect!=null?adminTrueSuspect:src.filter(_adminIsSuspect).length);
+  if(_adminLiteAt)refreshReviewCountsSoon();
 }
 function adminJump(tab){switchAdminSection('review');switchAdminTab(tab);}
 
@@ -1173,11 +1189,11 @@ function renderAdminCoverage(){
   const cov=document.getElementById('adminCoverage');
   const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
   const approved=adminLite.filter(q=>q.status==='approved');
-  const tally=name=>{const qs=approved.filter(q=>(q.topic_value||'')===name);const c=f=>qs.filter(q=>q.format===f).length;return{name,total:qs.length,mc:c('mc'),type:c('type'),char:c('char'),scene:c('scene')};};
+  const tally=name=>{if(ADMIN_TOPIC_COUNTS){const c=ADMIN_TOPIC_COUNTS[name]||{};return{name,total:c.total||0,mc:c.mc||0,type:c.type||0,char:c.char||0,scene:c.scene||0};}const qs=approved.filter(q=>(q.topic_value||'')===name);const c=f=>qs.filter(q=>q.format===f).length;return{name,total:qs.length,mc:c('mc'),type:c('type'),char:c('char'),scene:c('scene')};};
   const state=t=>t.total===0?'empty':(t.total<ADMIN_COV_THIN?'thin':'ok');
   const anime=ADMIN_ANIME_TOPICS.map(tally),genre=ADMIN_GENRE_TOPICS.map(tally);
   const known=new Set([...ADMIN_ANIME_TOPICS,...ADMIN_GENRE_TOPICS,'']);
-  const extras=[...new Set(approved.map(q=>q.topic_value).filter(v=>v&&!known.has(v)))].map(tally);
+  const extras=[...new Set((ADMIN_TOPIC_COUNTS?Object.keys(ADMIN_TOPIC_COUNTS):approved.map(q=>q.topic_value)).filter(v=>v&&!known.has(v)))].map(tally);
   const withP=anime.filter(t=>(ADMIN_POSTERS[t.name]||[]).length).length;
   const maxT=Math.max(ADMIN_COV_THIN*3,...anime.map(t=>t.total),...genre.map(t=>t.total));
   const pass=(t,kind)=>covFilter==='all'||covFilter===state(t)||(covFilter==='noposter'&&kind==='anime'&&!(ADMIN_POSTERS[t.name]||[]).length);
