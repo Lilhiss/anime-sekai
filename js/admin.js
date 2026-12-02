@@ -819,6 +819,7 @@ async function fetchCharLibrary(){
       const card=document.createElement('div');
       card.className='char-lib-card';
       card.id='charlib-card-'+ch.id;
+      card.dataset.topic=ch.topic_value||'';
       const hasImg=ch.media_url&&ch.media_url.trim();
       card.innerHTML=`
         <div class="char-lib-img-wrap">
@@ -831,7 +832,7 @@ async function fetchCharLibrary(){
         </div>
         <div class="char-lib-body">
           <div class="char-lib-name">${ch.answer||'—'}</div>
-          <div class="char-lib-topic">${ch.topic_value||ch.topic_type||'—'}</div>
+          ${(()=>{const al=(ch.aliases||[]).filter(a=>a&&a!==ch.answer);const t=al.join(', ').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');return al.length?`<div class="char-lib-topic char-lib-alias-line" title="${t}">${t}</div>`:'<div class="char-lib-topic char-lib-alias-line" style="opacity:.5">No other names</div>';})()}
           <div class="char-lib-aliases${_charLibShowAliases?' visible':''}">${(ch.aliases||[]).length?ch.aliases.map(a=>`<span class="char-lib-alias-tag">${a}</span>`).join(''):'<span style="font-size:10px;color:var(--muted);font-style:italic">No aliases</span>'}</div>
           <button class="char-lib-del" onclick="removeCharacter('${ch.id}','${(ch.answer||'').replace(/'/g,"\\'")}','${(ch.topic_value||'').replace(/'/g,"\\'")}')">
             <i class="ti ti-trash" style="font-size:12px"></i> Remove
@@ -841,7 +842,7 @@ async function fetchCharLibrary(){
     });
     grid.appendChild(gridEl);
     const aliasToggleBtn=document.getElementById('charLibAliasToggle');
-    if(aliasToggleBtn)aliasToggleBtn.style.display='inline-flex';
+    if(aliasToggleBtn)aliasToggleBtn.style.display='none'; // aliases now show under each name
   }catch(e){
     grid.innerHTML='<div class="char-lib-empty">⚠️ Couldn\'t load characters. Check your connection and try again.</div>';
   }

@@ -335,7 +335,7 @@ function hookCharSave(){
 /* Right-click a character card for quick actions (no need to open the edit window). */
 function charCardInfo(card){
   const img=card.querySelector('img.char-lib-img');
-  return {id:card.id.replace('charlib-card-',''),name:(card.querySelector('.char-lib-name')||{}).textContent||'',topic:(card.querySelector('.char-lib-topic')||{}).textContent||'',url:img?img.getAttribute('src'):'',img};
+  return {id:card.id.replace('charlib-card-',''),name:(card.querySelector('.char-lib-name')||{}).textContent||'',topic:card.dataset.topic||(($('charLibTopicInput')||{}).value||'').trim(),url:img?img.getAttribute('src'):'',img};
 }
 function closeCtx(){const m=$('pixCtx');if(m)m.remove();}
 function quickPicture(card){
