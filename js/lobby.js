@@ -463,7 +463,7 @@ async function loadPublicLobbies(silent=false){
       card.style.setProperty('--mc',({classic:'#3F7FE0',race:'#E8A23A',survival:'#D9467A',potato:'#E5583A',slowreveal:'#2BB3A6'})[mode]||'#E8A23A');
       const metaBits=[fmtName,[goalBadge,timeBadge].join('').replace(/<[^>]+>/g,' ').trim().replace(/\s+/g,' ')].filter(Boolean).join(' · ');
       const tag=full?'':(max-count===1?'1 SEAT LEFT':(lobby.status==='in_progress'?'IN PROGRESS':''));
-      const lname=lobby.lobby_name || (lobby.host_username ? lobby.host_username+"'s Lobby" : lobby.code);
+      const lname=escHTML(lobby.lobby_name || (lobby.host_username ? lobby.host_username+"'s Lobby" : lobby.code));
       card.innerHTML=`<div class="mps-art"><i class="mps-paper"><b></b><u></u></i><i class="mps-rl"></i><i class="mps-rd"></i><span class="mps-tag">${modeName.toUpperCase()}</span><div class="mps-body"><span class="mps-emo">${modeEmoji[mode]||'🎮'}</span>
         <span class="mpc-pill" style="background:${pill[0]}"><i class="ti ${pill[1]}"></i>${modeName.toUpperCase()}</span>
         <span class="mpc-name">${lname}</span>
@@ -681,7 +681,7 @@ function renderLobbyRoom(){
     const avatarWrap=isMe
       ?`<div style="position:relative;cursor:pointer;flex-shrink:0" onclick="openPfpPicker()" title="Change profile picture">${avatarHtml}<div style="position:absolute;inset:0;border-radius:50%;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0'"><i class="ti ti-pencil" style="font-size:13px;color:#fff"></i></div></div>`
       :avatarHtml;
-    row.innerHTML=`${avatarWrap}<div class="lobby-player-name">${p.name}${isMe?' <span style="font-size:10px;color:var(--accent);font-weight:800;margin-left:4px">(you)</span>':''}</div>${p.isHost?'<span class="lobby-host-crown">👑</span><span class="lobby-player-badge">Host</span>':''}${hostActions}`;
+    row.innerHTML=`${avatarWrap}<div class="lobby-player-name">${escHTML(p.name)}${isMe?' <span style="font-size:10px;color:var(--accent);font-weight:800;margin-left:4px">(you)</span>':''}</div>${p.isHost?'<span class="lobby-host-crown">👑</span><span class="lobby-player-badge">Host</span>':''}${hostActions}`;
     list.appendChild(row);
   });
   // Ghost "waiting" slots so the room visibly fills up as players join
@@ -1904,11 +1904,12 @@ function renderMPHUD(){
         return `<i class="ti ti-heart${justLost?' hp-life-lost':''}" style="font-size:14px;color:${lost?'var(--border2)':'#f87171'};${active.eliminated?'opacity:.3':''}"></i>`;
       }).join('');
       const eyebrow=isMyTurn?'🔥 Your turn. Type your answer!':'👀 Watching…';
-      const sub=isMyTurn?'The potato is in your hands. Answer before it explodes!':'Waiting for '+active.name+' to answer…';
-      const activeAvatarHTML=active.avatar&&!active.avatar.startsWith('preset:')
-        ?`<img src="${active.avatar}" alt="${active.name}" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);flex-shrink:0;${isMyTurn?'animation:hpPotatoBob 1.6s ease-in-out infinite':''}">`
-        :`<div style="width:48px;height:48px;border-radius:50%;background:${active.color||'var(--accent)'};color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Lilita One',cursive;font-size:20px;flex-shrink:0;border:2px solid var(--accent);${isMyTurn?'animation:hpPotatoBob 1.6s ease-in-out infinite':''}">${active.name[0].toUpperCase()}</div>`;
-      banner.innerHTML=`<div class="hp-turn-banner ${isMyTurn?'my-turn':'their-turn'}">${activeAvatarHTML}<div class="hp-turn-body"><div class="hp-turn-eyebrow">${eyebrow}</div><div class="hp-turn-name">${active.name}</div><div class="hp-turn-sub">${sub}</div></div><div class="hp-turn-hearts">${heartsHTML}</div></div>`;
+      const activeName=escHTML(active.name),activeSrc=safeImgSrc(active.avatar);
+      const sub=isMyTurn?'The potato is in your hands. Answer before it explodes!':'Waiting for '+activeName+' to answer…';
+      const activeAvatarHTML=activeSrc
+        ?`<img src="${activeSrc}" alt="${activeName}" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);flex-shrink:0;${isMyTurn?'animation:hpPotatoBob 1.6s ease-in-out infinite':''}">`
+        :`<div style="width:48px;height:48px;border-radius:50%;background:${safeCssColor(active.color)||'var(--accent)'};color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Lilita One',cursive;font-size:20px;flex-shrink:0;border:2px solid var(--accent);${isMyTurn?'animation:hpPotatoBob 1.6s ease-in-out infinite':''}">${escHTML(active.name[0].toUpperCase())}</div>`;
+      banner.innerHTML=`<div class="hp-turn-banner ${isMyTurn?'my-turn':'their-turn'}">${activeAvatarHTML}<div class="hp-turn-body"><div class="hp-turn-eyebrow">${eyebrow}</div><div class="hp-turn-name">${activeName}</div><div class="hp-turn-sub">${sub}</div></div><div class="hp-turn-hearts">${heartsHTML}</div></div>`;
       banner.style.display='block';
     } else {
       banner.style.display='none';
@@ -1964,7 +1965,7 @@ function renderMPScoreboard(){
     const offlineLabel=isOffline?` <span style="font-size:10px;color:var(--muted)" title="Disconnected (may still rejoin)"><i class="ti ti-wifi-off" style="font-size:10px"></i> offline</span>`:'';
     // Wrong attempt shown below name in typing modes (including HP), only while not yet answered, and only if show-typing is on
     const wrongAttempt=lobbyShowTyping&&(isTyping||isHP)&&!p.roundAnswered&&!hasQuit&&mpWrongAttempts[p.name]
-      ?`<div style="font-size:10px;color:#f87171;font-weight:700;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:110px" title="${mpWrongAttempts[p.name]}">✗ ${mpWrongAttempts[p.name]}</div>`
+      ?`<div style="font-size:10px;color:#f87171;font-weight:700;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:110px" title="${escHTML(mpWrongAttempts[p.name])}">✗ ${escHTML(mpWrongAttempts[p.name])}</div>`
       :'';
     // Detect life-loss this render cycle to trigger animation
     const prevLives=hpPrevLives[p.name];
@@ -1975,7 +1976,7 @@ function renderMPScoreboard(){
       :`<div style="text-align:right"><div class="mp-score-pts">${p.score}</div>${roundMeta}</div>`;
     const scoreboardAvatarEl=getLobbyAvatarHTML(p.avatar||null,p.color,p.name[0].toUpperCase(),28);
     const scoreboardAvatarStyled=scoreboardAvatarEl.replace('class="lobby-player-avatar" style="',`class="mp-score-avatar" style="${p.eliminated||hasQuit?'opacity:.4;':''}`);
-    row.innerHTML=`${isActive?'<div style="font-size:15px"><span class="hp-pt" aria-label="Hot potato"><span class="hp-pt-p">🥔</span><span class="hp-pt-tag"><b>爆</b></span></span></div>':'<div style="font-size:13px;width:18px;text-align:center;font-weight:800;color:var(--muted)">'+(isHP?(p.eliminated?'💀':'·'):isSurvival?(p.eliminated?'💀':'·'):('#'+(i+1)))+'</div>'}${scoreboardAvatarStyled}<div class="mp-score-name" style="${p.eliminated||hasQuit?'text-decoration:line-through;opacity:.4':''}"><div>${ansIcon}${p.name}${isMe?' (you)':''}${quitLabel}${offlineLabel}</div>${wrongAttempt}</div>${rightCol}`;
+    row.innerHTML=`${isActive?'<div style="font-size:15px"><span class="hp-pt" aria-label="Hot potato"><span class="hp-pt-p">🥔</span><span class="hp-pt-tag"><b>爆</b></span></span></div>':'<div style="font-size:13px;width:18px;text-align:center;font-weight:800;color:var(--muted)">'+(isHP?(p.eliminated?'💀':'·'):isSurvival?(p.eliminated?'💀':'·'):('#'+(i+1)))+'</div>'}${scoreboardAvatarStyled}<div class="mp-score-name" style="${p.eliminated||hasQuit?'text-decoration:line-through;opacity:.4':''}"><div>${ansIcon}${escHTML(p.name)}${isMe?' (you)':''}${quitLabel}${offlineLabel}</div>${wrongAttempt}</div>${rightCol}`;
     sb.appendChild(row);
   });
 }

@@ -4,8 +4,9 @@ const MR_TILES=['💀','😂','😭','🔥','👏','🧠','💩','🙃'];
 let mrBack=new Set(),mrLastSend=0;
 function mrPlayer(name){return (typeof lobbyPlayers!=='undefined'?lobbyPlayers:[]).find(p=>p.name===name)||{name:name||'?'}}
 function mrAvHTML(p){
-  if(p.avatar&&/^(https?:|data:|\/)/.test(p.avatar))return '<img src="'+p.avatar+'" alt="">';
-  return (p.name||'?')[0].toUpperCase();
+  const src=safeImgSrc(p.avatar);
+  if(src)return '<img src="'+src+'" alt="">';
+  return escHTML((p.name||'?')[0].toUpperCase());
 }
 function mrEsc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function mrShowFloat(pl){

@@ -405,6 +405,9 @@ function rtSubscribe(lobbyId){
   _rtVisibilityAbort=new AbortController();
   const _rtSignal={signal:_rtVisibilityAbort.signal};
   rtChannel=sb.channel(`lobby:${lobbyCode}`,{config:{broadcast:{self:true}}});
+  // Every presence/broadcast message comes from another player's browser and skips the
+  // database rules, so names, avatars and colours in it are cleaned before any handler runs.
+  {const _on=rtChannel.on.bind(rtChannel);rtChannel.on=(type,filter,cb)=>_on(type,filter,msg=>cb(asCleanRemote(msg)));}
   // Also listen for changes on the lobbies row itself (e.g. updated_at bumped by the
   // refresh-cleanup IIFE) so remaining clients re-fetch players even when the
   // lobby_players DELETE event is silently dropped by Supabase Realtime.
@@ -1019,6 +1022,8 @@ function rtSubscribe(lobbyId){
   rtChannel.on('broadcast',{event:'chat'},({payload})=>{
     if(!payload)return;
     if(payload.mine&&payload.name===currentUser)return; // our own echo
+    // System lines ("X added <b>topic</b>") are shown as HTML: keep only <b> from other players.
+    if(payload.sys)payload.text=String(payload.text||'').replace(/<(?!\/?b>)[^>]*>?/g,'');
     if(typeof lrChatPush==='function')lrChatPush(Object.assign({},payload,{mine:false}));
   });
   rtChannel.on('broadcast',{event:'settings_changed'},({payload})=>{
@@ -1738,7 +1743,7 @@ let _countdownTick=null;
 let _cdGoTimer=null;window._cdReady=window._cdReady||new Set();
 function mpCdAvatarHTML(p,col,nm){
   if(!p.avatar)return '<div class="mp-cd-av" style="background:'+col+'">'+pfEsc(nm.slice(0,2).toUpperCase())+'</div>';
-  return getLobbyAvatarHTML(p.avatar,col,pfEsc(nm[0].toUpperCase()),42).replace('class="lobby-player-avatar"','class="mp-cd-av"');
+  return getLobbyAvatarHTML(p.avatar,col,nm[0].toUpperCase(),42).replace('class="lobby-player-avatar"','class="mp-cd-av"');
 }
 function mpCdRenderReady(){
   const wrap=document.getElementById('mpCdReady'),lbl=document.getElementById('mpCdReadyLbl');if(!wrap)return;

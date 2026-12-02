@@ -1,4 +1,56 @@
 // Shared state, theme, site text (moved out of index.html 2026-11-19; loads in its original place, order matters)
+// ── Player-written values (2026-12-02) ─────────────────────────────────────
+// Names, avatar links and colours come from other players (database rows, presence and
+// live broadcasts) and end up inside innerHTML. The database refuses HTML characters in
+// names and only accepts preset:/own-storage avatars, but live broadcasts skip the
+// database, so the page cleans them too: escHTML for text, safeImgSrc for <img src>,
+// and asCleanRemote on every realtime message (wired up where rtChannel is created).
+function escHTML(v){return String(v==null?'':v).replace(/[&<>"'`]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));}
+// Returns an escaped src that's safe inside src="…", or '' if the link isn't one of ours.
+function safeImgSrc(src){
+  if(typeof src!=='string'||!src)return '';
+  const ok=src.startsWith(SUPABASE_URL+'/storage/v1/object/public/')
+    ||/^assets\/[\w\/.\-]+$/.test(src)
+    ||/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(src)
+    ||(src.startsWith('blob:'+location.origin+'/'));
+  return ok?escHTML(src):'';
+}
+function safeName(v){return typeof v==='string'?v.replace(/[<>"'`&\\]/g,'').slice(0,40):v;}
+function safeAvatarValue(v){
+  if(typeof v!=='string'||!v)return v==null?v:null;
+  if(/^preset:[a-z0-9_-]{1,40}$/.test(v))return v;
+  return safeImgSrc(v)?v:null;
+}
+function safeCssColor(v){
+  if(typeof v!=='string')return v;
+  return /^(#[0-9a-fA-F]{3,8}|var\(--[a-z0-9-]+\)|[a-z]{3,20}|rgba?\([0-9.,\s%]+\))$/.test(v.trim())?v:null;
+}
+const _REMOTE_NAME_KEYS=new Set(['name','username','host_username','newHost','originalHostName','hpNextPlayer','hpTurnOrder','mpTiebreakerPlayers','flaggers']);
+// Typed answers other players see (scoreboard attempt, Hot Potato recap): no tag or quote characters.
+const _REMOTE_TEXT_KEYS=new Set(['attempt','hpUserAns','lobby_name']);
+// Topic and question data has its own "name" fields (e.g. "JoJo's Bizarre Adventure"); leave it alone.
+const _REMOTE_SKIP_KEYS=new Set(['topics','lobbyTopics','lobbyShelvedTopics','qData','currentQData','topicParts','topicSub','question','questions']);
+const _REMOTE_AVATAR_KEYS=new Set(['avatar','avatar_url']);
+// Cleans a realtime message in place (and returns it). Only name/avatar/colour fields are
+// touched; question text, chat text and everything else is left as it is.
+function asCleanRemote(o,depth=0){
+  if(!o||typeof o!=='object'||depth>8)return o;
+  if(Array.isArray(o)){for(let i=0;i<o.length;i++)asCleanRemote(o[i],depth+1);return o;}
+  for(const k of Object.keys(o)){
+    const v=o[k];
+    if(_REMOTE_SKIP_KEYS.has(k))continue;
+    if(_REMOTE_NAME_KEYS.has(k)){
+      if(typeof v==='string')o[k]=safeName(v);
+      else if(Array.isArray(v))o[k]=v.map(x=>typeof x==='string'?safeName(x):asCleanRemote(x,depth+1));
+      else asCleanRemote(v,depth+1);
+    }else if(_REMOTE_TEXT_KEYS.has(k)){if(typeof v==='string')o[k]=v.replace(/[<>"`&\\]/g,'');}
+    else if(_REMOTE_AVATAR_KEYS.has(k))o[k]=safeAvatarValue(v);
+    else if(k==='color'||k==='bg')o[k]=safeCssColor(v);
+    else if(v&&typeof v==='object')asCleanRemote(v,depth+1);
+  }
+  return o;
+}
+
 const PROFILE_PAIRS=[['moonlight','Moonlight','#96C7FF','#b8a9ff'],['emerald-sapphire','Emerald & Sapphire','#3b82f6','#34d399'],['ethereal','Ethereal','#a78bfa','#f472b6'],['honey-violet','Honey & Violet','#fcd34d','#a78bfa'],['sakura-night','Sakura Night','#f9a8d4','#7dd3fc'],['ember','Ember','#fb923c','#f43f5e'],['peach-fizz','Peach Fizz','#fed7aa','#f9a8d4'],['teal-plum','Teal & Plum','#2dd4bf','#a855f7'],['nebula','Nebula','#c4b5fd','#fca5a5'],['cotton-candy','Cotton Candy','#fbcfe8','#bfdbfe'],['dusk','Dusk','#93c5fd','#fdba74'],['aurora','Aurora','#86efac','#22d3ee'],['amethyst-gold','Amethyst & Gold','#a855f7','#fbbf24'],['ruby-rose-gold','Ruby & Rose Gold','#fdba74','#f43f5e']];
 let profileColorKey='auto';try{profileColorKey=localStorage.getItem('as_pf_color')||'auto';}catch(e){}
 function pfPair(k){return PROFILE_PAIRS.find(p=>p[0]===k)||null;}

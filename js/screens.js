@@ -514,8 +514,9 @@ function lrChatAvBg(m,col){const a=lrChatAvSrc(m);return a&&a.bg?a.bg:col;}
 function lrChatAvInner(m){
   const init=lrEsc((m.name||'?').charAt(0).toUpperCase());
   const a=lrChatAvSrc(m);
-  if(!a||!a.src)return init;
-  return '<img src="'+a.src+'" alt="" style="width:100%;height:100%;object-fit:'+a.fit+';border-radius:50%" onerror="this.replaceWith(\''+init+'\')">';
+  const src=a&&safeImgSrc(a.src);
+  if(!src)return init;
+  return '<img src="'+src+'" alt="" data-fb="'+init+'" style="width:100%;height:100%;object-fit:'+a.fit+';border-radius:50%" onerror="this.replaceWith(this.dataset.fb)">';
 }
 function lrChatAddTopic(i){
   const m=lrChatMsgs[i];if(!m)return;
@@ -1198,7 +1199,7 @@ function mpRenderStrip(){
   strip.innerHTML=list.map(p=>{
     const c='qp-chip'+(p===lead?' lead':'')+(p.name===currentUser?' me':'');
     const holding=isHP&&!p.eliminated&&hpActivePlayer().name===p.name;
-    return '<div class="'+c+'" title="'+p.name+'" style="'+(p.quit||p.eliminated?'opacity:.4':'')+'"><div class="qp-chip-av">'+(holding?'<span class="hp-pt" aria-label="Hot potato"><span class="hp-pt-p">🥔</span><span class="hp-pt-tag"><b>爆</b></span></span>':(p.avatar?getLobbyAvatarHTML(p.avatar,'var(--bg3)',p.name[0].toUpperCase(),34).replace('class="lobby-player-avatar"','class="qp-chip-pic"'):p.name[0].toUpperCase()))+'</div><div class="qp-dot'+(p.roundAnswered?'':' thinking')+'"></div></div>';
+    return '<div class="'+c+'" title="'+escHTML(p.name)+'" style="'+(p.quit||p.eliminated?'opacity:.4':'')+'"><div class="qp-chip-av">'+(holding?'<span class="hp-pt" aria-label="Hot potato"><span class="hp-pt-p">🥔</span><span class="hp-pt-tag"><b>爆</b></span></span>':(p.avatar?getLobbyAvatarHTML(p.avatar,'var(--bg3)',p.name[0].toUpperCase(),34).replace('class="lobby-player-avatar"','class="qp-chip-pic"'):escHTML(p.name[0].toUpperCase())))+'</div><div class="qp-dot'+(p.roundAnswered?'':' thinking')+'"></div></div>';
   }).join('');
   const v=document.getElementById('mpPlayersV');if(v)v.textContent='LIVE · '+live.length;
   const ty=document.getElementById('mpPlayersTally');

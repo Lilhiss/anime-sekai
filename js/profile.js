@@ -258,7 +258,7 @@ function pkRender(){
   disc.classList.toggle('empty',!pre&&!up);disc.style.color='';disc.onclick=pre?null:()=>document.getElementById('pfpFileInput').click();disc.style.cursor=pre?'':'pointer';
   const p=L[pkIdx%L.length];
   if(pre){disc.innerHTML=typeof auPresetDiscHTML==='function'?auPresetDiscHTML(p):'<img src="'+p.src+'" alt="">';disc.style.background=(p&&p.bg)||'var(--bg3)';}
-  else if(up){disc.innerHTML='<img src="'+up+'" alt="" style="object-fit:cover">';disc.style.background='var(--bg3)';}
+  else if(up&&safeImgSrc(up)){disc.innerHTML='<img src="'+safeImgSrc(up)+'" alt="" style="object-fit:cover">';disc.style.background='var(--bg3)';}
   else{disc.innerHTML='<i class="ti ti-photo-plus"></i>';disc.style.background='';}
   $('pkName').textContent=pre&&p?p.name:'';$('pkName').style.visibility='';$('pkName').style.display=pre?'':'none';
   $('pkSeries').textContent=pre&&p?p.series:'';$('pkSeries').style.visibility='';$('pkSeries').style.display=pre?'':'none';

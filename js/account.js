@@ -810,10 +810,13 @@ function getAvatarHTML(size, initial){
   const preset=currentPfp.type==='preset'?PFP_PRESETS.find(p=>p.id===currentPfp.value):null;
   const src=preset?preset.src:currentPfp.value;
   const bg=preset?(preset.bg||'var(--bg3)'):'var(--bg3)';
-  if(!src)return `<div class="profile-avatar" id="profileAvatar" style="width:${size}px;height:${size}px;font-size:${Math.round(size*0.42)}px;background:${bg}">${initial}</div>`;
-  return `<div class="profile-avatar" id="profileAvatar" style="width:${size}px;height:${size}px;padding:0;background:${bg}"><img src="${src}" alt="pfp" style="width:100%;height:100%;object-fit:${preset?'contain':'cover'};border-radius:50%" onerror="this.parentElement.textContent='${initial}'"></div>`;
+  initial=escHTML(initial);const safeSrc=safeImgSrc(src); // player-written values: see core.js
+  if(!safeSrc)return `<div class="profile-avatar" id="profileAvatar" style="width:${size}px;height:${size}px;font-size:${Math.round(size*0.42)}px;background:${bg}">${initial}</div>`;
+  return `<div class="profile-avatar" id="profileAvatar" style="width:${size}px;height:${size}px;padding:0;background:${bg}"><img src="${safeSrc}" alt="pfp" data-fb="${initial}" style="width:100%;height:100%;object-fit:${preset?'contain':'cover'};border-radius:50%" onerror="this.parentElement.textContent=this.dataset.fb"></div>`;
 }
 function getLobbyAvatarHTML(avatarUrl, color, initial, size=36, loading=false){
+  // avatarUrl, color and initial can come from other players: clean them (see core.js)
+  color=safeCssColor(color)||'var(--accent)';initial=escHTML(initial);
   if(loading){
     // Player has a pfp but it hasn't arrived from presence/DB yet — very subtle overlay
     return `<div class="lobby-player-avatar" style="background:${color};opacity:.55;padding:0;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0"><div class="spinner" style="width:${Math.round(size*0.44)}px;height:${Math.round(size*0.44)}px;border-width:2px;border-color:rgba(255,255,255,0.2);border-top-color:rgba(255,255,255,0.7)"></div></div>`;
@@ -824,8 +827,9 @@ function getLobbyAvatarHTML(avatarUrl, color, initial, size=36, loading=false){
   const preset=avatarUrl.startsWith('preset:')?PFP_PRESETS.find(p=>p.id===avatarUrl.slice(7)):null;
   const src=preset?preset.src:avatarUrl;
   const bg=preset?(preset.bg||color):color;
-  if(!src)return `<div class="lobby-player-avatar" style="background:${bg};font-size:${Math.round(size*0.42)}px">${initial}</div>`;
-  return `<div class="lobby-player-avatar" style="background:${bg};padding:0;overflow:hidden"><img src="${src}" alt="pfp" style="width:100%;height:100%;object-fit:${preset?'contain':'cover'};border-radius:50%" onerror="this.parentElement.innerHTML='${initial}'"></div>`;
+  const safeSrc=safeImgSrc(src);
+  if(!safeSrc)return `<div class="lobby-player-avatar" style="background:${bg};font-size:${Math.round(size*0.42)}px">${initial}</div>`;
+  return `<div class="lobby-player-avatar" style="background:${bg};padding:0;overflow:hidden"><img src="${safeSrc}" alt="pfp" data-fb="${initial}" style="width:100%;height:100%;object-fit:${preset?'contain':'cover'};border-radius:50%" onerror="this.parentElement.textContent=this.dataset.fb"></div>`;
 }
 function getNavAvatarHTML(initial){
   if(!currentPfp){
@@ -835,8 +839,9 @@ function getNavAvatarHTML(initial){
   const src=preset?preset.src:currentPfp.value;
   const bg=preset?(preset.bg||'var(--accent-soft)'):'';
   const bgStyle=bg?`background:${bg};`:'';
-  if(!src)return `<div class="user-avatar" style="${bgStyle}">${initial}</div>`;
-  return `<div class="user-avatar" style="${bgStyle}padding:0;overflow:hidden"><img src="${src}" alt="pfp" style="width:100%;height:100%;object-fit:${preset?'contain':'cover'};border-radius:50%" onerror="this.parentElement.textContent='${initial}'"></div>`;
+  initial=escHTML(initial);const safeSrc=safeImgSrc(src);
+  if(!safeSrc)return `<div class="user-avatar" style="${bgStyle}">${initial}</div>`;
+  return `<div class="user-avatar" style="${bgStyle}padding:0;overflow:hidden"><img src="${safeSrc}" alt="pfp" data-fb="${initial}" style="width:100%;height:100%;object-fit:${preset?'contain':'cover'};border-radius:50%" onerror="this.parentElement.textContent=this.dataset.fb"></div>`;
 }
 
 // ── Guest-screen profile picture (chosen before the account exists) ──
