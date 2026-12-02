@@ -17,11 +17,11 @@ const hash = f => crypto.createHash('sha256').update(fs.readFileSync(rel(f))).di
 const fail = m => { console.error('version-assets: ' + m); process.exit(1); };
 const exists = f => fs.existsSync(rel(f)) || fail('missing file ' + f);
 
-// 1. The admin stub loads admin.js and admin-shell.js by name: tag those first, so the stub's own
+// 1. The admin stub loads admin.js, admin-shell.js and admin-pictures.js by name: tag those first, so the stub's own
 //    fingerprint (taken next) reflects the new names.
 const STUB = 'js/admin-stub.js';
 let stub = read(STUB);
-for (const f of ['js/admin.js', 'js/admin-shell.js']) {
+for (const f of ['js/admin.js', 'js/admin-shell.js', 'js/admin-pictures.js']) {
   exists(f);
   const before = stub;
   stub = stub.split("'" + f + "'").join("'" + f + '?v=' + hash(f) + "'");

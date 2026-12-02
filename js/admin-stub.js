@@ -15,12 +15,12 @@ async function checkAdminRole(){
 // Shared HTML-escape helper (the lobby list and leaderboard use it too)
 function _htmlEsc(s){return (s??'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 
-// Loads admin.js, then admin-shell.js (which wraps admin.js, so the order matters). Runs once.
+// Loads admin.js, then admin-shell.js (which wraps admin.js, so the order matters), then admin-pictures.js. Runs once.
 let _adminCodeLoad=null;
 function loadAdminCode(){
   if(!_adminCodeLoad){
     const add=src=>new Promise((ok,fail)=>{const s=document.createElement('script');s.src=src;s.async=false;s.onload=ok;s.onerror=()=>fail(new Error('Could not load '+src));document.head.appendChild(s);});
-    _adminCodeLoad=add('js/admin.js').then(()=>add('js/admin-shell.js')).catch(e=>{_adminCodeLoad=null;throw e;});
+    _adminCodeLoad=add('js/admin.js').then(()=>add('js/admin-shell.js')).then(()=>add('js/admin-pictures.js')).catch(e=>{_adminCodeLoad=null;throw e;});
   }
   return _adminCodeLoad;
 }
