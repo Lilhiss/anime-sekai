@@ -22,7 +22,10 @@ const css=`
 .pix-wrap{display:flex;flex-direction:column;gap:14px}
 .pix-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pix-sel,.pix-in,.pix-ta{background:#ffffff0a;border:1.5px solid #ffffff1a;border-radius:12px;color:#EEEFF6;font:700 13px 'Nunito',sans-serif;padding:9px 12px;outline:0}
-.pix-sel{min-width:220px;border-radius:99px;padding:9px 14px}.pix-sel option{background:#242b5d}
+.pix-sel{min-width:220px;border-radius:99px;padding:9px 14px}
+.pix-selwrap{position:relative;display:inline-flex;align-items:center}.pix-selwrap .pix-sel{padding-right:58px}
+.pix-x{position:absolute;right:30px;top:50%;transform:translateY(-50%);width:22px;height:22px;border:0;border-radius:50%;background:#ffffff14;color:#c3caf0;font-size:15px;line-height:1;cursor:pointer;display:none;align-items:center;justify-content:center;padding:0}
+.pix-x:hover{background:#ffffff26;color:#EEEFF6}.pix-sel option{background:#242b5d}
 .pix-in{flex:1;min-width:180px}.pix-ta{width:100%;min-height:64px;resize:vertical;line-height:1.5}
 .pix-sel:focus,.pix-in:focus,.pix-ta:focus{border-color:#F6C98E80}
 .pix-status{font-size:13px;font-weight:700;color:#c3caf0;min-height:18px}
@@ -394,7 +397,7 @@ function scHTML(){return `<div class="pix-wrap">
   <div class="adm-chips" id="pixScTabs"></div>
   <div id="pixScUpload" class="pix-wrap">
     <div class="adm-panel pix-wrap">
-      <div class="pix-bar"><select class="pix-sel" id="pixUpTopic" onchange="pixUpTopic()"><option value="">Pick a show…</option></select>
+      <div class="pix-bar"><span class="pix-selwrap"><select class="pix-sel" id="pixUpTopic" onchange="pixUpTopic()"><option value="">Pick a show…</option></select><button type="button" class="pix-x" id="pixUpX" title="Back to all shows" onclick="pixBackToShows('up')">&times;</button></span>
         <button class="adm-btn pri" id="pixUpPick" onclick="pixUpPick(false)" disabled><i class="ti ti-folder-open"></i> Choose folder</button>
         <button class="adm-btn" id="pixUpOther" onclick="pixUpPick(true)" style="display:none">Pick a different folder</button>
         <input type="file" id="pixUpInput" webkitdirectory multiple hidden onchange="pixUpInput(this)"></div>
@@ -410,7 +413,7 @@ function scHTML(){return `<div class="pix-wrap">
   </div>
   <div id="pixScManage" class="pix-wrap" style="display:none">
     <div class="adm-panel pix-wrap">
-      <div class="pix-bar"><select class="pix-sel" id="pixMgTopic" onchange="pixMgLoad()"><option value="">Pick a show…</option></select></div>
+      <div class="pix-bar"><span class="pix-selwrap"><select class="pix-sel" id="pixMgTopic" onchange="pixMgLoad()"><option value="">Pick a show…</option></select><button type="button" class="pix-x" id="pixMgX" title="Back to all shows" onclick="pixBackToShows('mg')">&times;</button></span></div>
       <div class="pix-status" id="pixMgSt">Pick a show to see the scene pictures that are in the game.</div>
     </div>
     <div class="pix-grid wide" id="pixMgGrid"></div>
@@ -455,8 +458,9 @@ async function sceneAliases(topic,answer){
       [m.title?.english,ro,short].forEach(v=>{if(v&&!out.some(x=>x.toLowerCase()===v.toLowerCase()))out.push(v);});}}}catch(e){}
   return {list:out,from:'anilist'};
 }
+window.pixBackToShows=function(w){if(w==='up'){$('pixUpTopic').value='';pixUpTopic();}else{$('pixMgTopic').value='';pixMgLoad();}};
 window.pixUpTopic=async function(){
-  upTopic=$('pixUpTopic').value;$('pixUpPick').disabled=!upTopic;
+  upTopic=$('pixUpTopic').value;$('pixUpX').style.display=upTopic?'flex':'none';$('pixUpPick').disabled=!upTopic;
   $('pixUpMeta').style.display=upTopic?'':'none';
   if(!upTopic){upEntries=[];$('pixUpBar').style.display='none';return upShowGrid();}
   if(!upFiles.length)$('pixUpGrid').innerHTML='';
@@ -560,7 +564,7 @@ window.pixUpGo=async function(){
 /* ── in the game ── */
 let mgRows=[],mgSel=new Set(),mgTopic='';
 window.pixMgLoad=async function(){
-  mgTopic=$('pixMgTopic').value;mgRows=[];mgSel.clear();$('pixMgGrid').innerHTML='';$('pixMgBar').style.display='none';
+  mgTopic=$('pixMgTopic').value;$('pixMgX').style.display=mgTopic?'flex':'none';mgRows=[];mgSel.clear();$('pixMgGrid').innerHTML='';$('pixMgBar').style.display='none';
   if(!mgTopic){$('pixMgSt').textContent='Pick a show to see the scene pictures that are in the game.';return mgShowGrid();}
   $('pixMgSt').innerHTML=spin+'Loading…';
   try{mgRows=await pagedRows(()=>sb.from('questions').select('id,answer,aliases,media_url,status,created_at').eq('format','scene').eq('topic_value',mgTopic).order('created_at',{ascending:false}));mgRender();}
