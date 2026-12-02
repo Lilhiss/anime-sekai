@@ -490,9 +490,11 @@ window.pixMgLoad=async function(){
 };
 function mgRender(){
   $('pixMgSt').innerHTML='<b>'+mgRows.length+'</b> scene pictures. Click one to tick it; use the buttons under each picture to view, edit or replace it.';
-  $('pixMgGrid').innerHTML=mgRows.length?mgRows.map((r,i)=>'<div class="pix-card'+(mgSel.has(i)?' sel':'')+'" onclick="pixMgToggle('+i+')"><img class="im" src="'+esc(r.media_url)+'" alt="" loading="lazy">'+(r.status!=='approved'?'<span class="pix-badge pend">'+esc(r.status)+'</span>':'')+'<span class="pix-tick"><i class="ti ti-check"></i></span><div class="sub" title="'+esc((r.aliases||[]).join(', '))+'">'+esc(r.answer)+((r.aliases||[]).length?' · '+(r.aliases.length)+' alt':'')+'</div><div class="pix-acts" onclick="event.stopPropagation()"><button onclick="pixMgView('+i+')" title="View full size"><i class="ti ti-arrows-diagonal"></i></button><button onclick="pixMgEdit('+i+')">Edit</button><button onclick="pixMgReplace('+i+')">Replace</button><button class="red" onclick="pixMgDelete('+i+')" title="Delete"><i class="ti ti-trash"></i></button></div></div>').join(''):'<div class="adm-empty">No scene pictures for this show yet.</div>';
+  $('pixMgGrid').innerHTML=mgRows.length?mgRows.map((r,i)=>'<div class="pix-card'+(mgSel.has(i)?' sel':'')+(r._missing?' broken':'')+'" onclick="pixMgToggle('+i+')"><img class="im" src="'+esc(r.media_url+(r._v?'?v='+r._v:''))+'" alt="" loading="lazy" onerror="pixMgMissing('+i+')">'+(r._missing?'<span class="pix-badge bad">Missing picture</span>':r.status!=='approved'?'<span class="pix-badge pend">'+esc(r.status)+'</span>':'')+'<span class="pix-tick"><i class="ti ti-check"></i></span><div class="sub" title="'+esc((r.aliases||[]).join(', '))+'">'+esc(r.answer)+((r.aliases||[]).length?' · '+(r.aliases.length)+' alt':'')+'</div><div class="pix-acts" onclick="event.stopPropagation()"><button onclick="pixMgView('+i+')" title="View full size"><i class="ti ti-arrows-diagonal"></i></button><button onclick="pixMgEdit('+i+')">Edit</button><button onclick="pixMgReplace('+i+')">Replace</button><button class="red" onclick="pixMgDelete('+i+')" title="Delete"><i class="ti ti-trash"></i></button></div></div>').join(''):'<div class="adm-empty">No scene pictures for this show yet.</div>';
   $('pixMgBar').style.display=mgSel.size?'':'none';$('pixMgSel').innerHTML='<b>'+mgSel.size+'</b> selected';
 }
+// A scene whose file is gone: flag it so it can be fixed with Replace (pick the same picture to put it back).
+window.pixMgMissing=i=>{const r=mgRows[i];if(!r||r._missing)return;r._missing=true;mgRender();const n=mgRows.filter(x=>x._missing).length;$('pixMgSt').innerHTML='<span class="pix-bad"><b>'+n+'</b> scene'+(n===1?' has':'s have')+' a missing picture.</span> Use Replace and pick the original file to put it back.';};
 window.pixMgToggle=i=>{mgSel.has(i)?mgSel.delete(i):mgSel.add(i);mgRender();};
 window.pixMgAll=v=>{mgSel=new Set(v?mgRows.map((_,i)=>i):[]);mgRender();};
 window.pixMgView=i=>{const r=mgRows[i];if(r)zoom(r.media_url,r.answer);};
@@ -525,8 +527,13 @@ window.pixMgReplace=function(i){
     await gate();$('pixMgSt').innerHTML=spin+'Replacing…';
     try{
       const key=(await sha(f))+extOf(f.name),url=pubUrl(key);
+      // Same picture as this scene already points to: its file went missing, so just put the file back.
+      if(url===r.media_url){
+        const {error:upErr}=await sb.storage.from(BUCKET).upload(key,f,{upsert:true,contentType:f.type||'image/jpeg'});if(upErr)throw new Error(upErr.message);
+        r._missing=false;r._v=Date.now();logAct('RESTORED SCENE PICTURE',mgTopic,null);mgRender();toast('Missing picture put back.');return;
+      }
       const {data:dup}=await sb.from('questions').select('id').eq('media_url',url).limit(1);
-      if(dup&&dup.length)throw new Error('That picture is already in the game.');
+      if(dup&&dup.length)throw new Error('That picture is already used by another scene.');
       const {error:upErr}=await sb.storage.from(BUCKET).upload(key,f,{upsert:true,contentType:f.type||'image/jpeg'});if(upErr)throw new Error(upErr.message);
       await backup([r.id],'scene-replace-'+today());
       const old=r.media_url;
