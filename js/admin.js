@@ -1188,7 +1188,6 @@ function renderAdminCoverage(){
     const thumb=kind==='anime'?(p?'<button class="cv-thumb" style="background-image:url(&quot;'+esc(p)+'&quot;)" onclick="covPosterMenu(this)" title="Click to enlarge'+(pl.some(u=>!isOwnPoster(u))?' · not stored on your site yet':'')+'">'+(pl.length>1?'<span class="cv-pc">'+pl.length+'</span>':'')+(pl.some(u=>!isOwnPoster(u))?'<span class="cv-ext"></span>':'')+'</button>':'<button class="cv-thumb none" onclick="covFetchOne(this)" title="No poster — click to fetch from MyAnimeList"><i class="ti ti-photo-off"></i></button>'):'<span class="cv-thumb blank"><i class="ti '+(gen?'ti-world':'ti-masks-theater')+'"></i></span>';
     const act=(gen?'':ic('coverageJumpToBrowse(covName(this))','ti-eye','View questions'))
       +(!gen&&t.char>0?ic('coverageJumpToCharacters(covName(this))','ti-user-circle','Characters'):'')
-      +ic("openPromptGenerator(covName(this),'"+(kind==='genre'?'genre':'anime')+"')",'ti-wand','Prompt generator')
       +(t.total>0?ic(gen?"exportTopicQuestions('__general__')":'exportTopicQuestions(covName(this))','ti-download','Export'):'');
     return '<div class="admin-cov-row cv-row '+st+'" data-name="'+esc(key)+'">'
       +(gen?'<span style="width:16px"></span>':'<input type="checkbox" class="cov-cb" onchange="toggleCovRow(covName(this),this)">')
@@ -1206,7 +1205,7 @@ function renderAdminCoverage(){
     return '<div class="admin-cov-row cv-card '+st+'" data-name="'+esc(t.name)+'"><input type="checkbox" class="cov-cb" onchange="toggleCovRow(covName(this),this)">'+poster
       +'<b title="'+esc(t.name)+'">'+esc(t.name)+'</b>'
       +'<div class="cv-bar" title="MC '+t.mc+' · Type the Answer '+t.type+' · Name the Character '+t.char+' · Guess the Scene '+t.scene+'"><span style="width:'+Math.min(100,Math.round(t.total/maxT*100))+'%">'+fb.filter(([,n])=>n).map(([f,n])=>'<i class="cvf-'+f+'" style="flex:'+n+'"></i>').join('')+'</span></div>'
-      +'<div class="cv-tools2">'+ic('coverageJumpToBrowse(covName(this))','ti-eye','View questions')+(t.char>0?ic('coverageJumpToCharacters(covName(this))','ti-user-circle','Characters'):'')+ic("openPromptGenerator(covName(this),'anime')",'ti-wand','Prompt generator')+(t.total>0?ic('exportTopicQuestions(covName(this))','ti-download','Export'):'')+'</div></div>';
+      +'<div class="cv-tools2">'+ic('coverageJumpToBrowse(covName(this))','ti-eye','View questions')+(t.char>0?ic('coverageJumpToCharacters(covName(this))','ti-user-circle','Characters'):'')+(t.total>0?ic('exportTopicQuestions(covName(this))','ti-download','Export'):'')+'</div></div>';
   };
   const group=(title,sub,list,kind)=>{const rows=list.filter(t=>pass(t,kind)).sort((a,b)=>a.total-b.total);if(!rows.length)return '';if(kind==='anime'&&covView==='grid')return '<div class="adm-panel cv-group"><div class="adm-ph"><b>'+title+'</b><span class="adm-mute">'+sub+'</span><span class="cv-key"><span class="cv-f cvf-mc"><i></i>MC</span><span class="cv-f cvf-tta"><i></i>Type</span><span class="cv-f cvf-char"><i></i>Character</span><span class="cv-f cvf-scene"><i></i>Scene</span></span></div><div class="cv-grid">'+rows.map(card).join('')+'</div></div>';return '<div class="adm-panel cv-group"><div class="adm-ph"><b>'+title+'</b><span class="adm-mute">'+sub+'</span>'+(kind==='anime'||kind==='genre'?'<span class="cv-key"><span class="cv-f cvf-mc"><i></i>MC</span><span class="cv-f cvf-tta"><i></i>Type</span><span class="cv-f cvf-char"><i></i>Character</span><span class="cv-f cvf-scene"><i></i>Scene</span></span>':'')+'</div><div class="cv-list">'+rows.map(t=>row(t,kind)).join('')+'</div></div>';};
   const cnt={all:anime.length+genre.length,thin:[...anime,...genre].filter(t=>state(t)==='thin').length,empty:[...anime,...genre].filter(t=>state(t)==='empty').length,noposter:anime.length-withP};
@@ -1218,7 +1217,7 @@ function renderAdminCoverage(){
     +group('OTHER','topics on questions but not in your list',extras,'extra');
   cov.innerHTML='<div class="cv-bar-top"><div class="adm-search" style="max-width:320px"><i class="ti ti-search"></i><input id="covSearch" placeholder="Find a topic" oninput="covSearchRows(this.value)"></div><div class="adm-chips">'+chips+'</div>'
     +'<div class="cv-view"><button class="'+(covView==='grid'?'on':'')+'" onclick="covSetView(\'grid\')" title="Poster grid"><i class="ti ti-layout-grid"></i></button><button class="'+(covView==='list'?'on':'')+'" onclick="covSetView(\'list\')" title="List"><i class="ti ti-list"></i></button></div>'
-    +'<div class="cv-tools"><button class="adm-btn" onclick="openCoverageGapPrompt()" title="Opens the prompt generator on the topic with the fewest questions"><i class="ti ti-wand"></i> Fill thinnest gap</button><button class="adm-btn" id="covPosterBtn" onclick="backfillPosters()"><i class="ti ti-photo" style="font-size:14px"></i> Fetch posters</button><button class="adm-btn" id="covCopyBtn" onclick="mirrorAllPosters()" title="Store your own copy of every poster"><i class="ti ti-cloud-upload" style="font-size:14px"></i> Save copies</button><button class="adm-btn pri" onclick="openAddTopicModal()"><i class="ti ti-plus"></i> Add topic</button></div></div>'
+    +'<div class="cv-tools"><button class="adm-btn" id="covPosterBtn" onclick="backfillPosters()"><i class="ti ti-photo" style="font-size:14px"></i> Fetch posters</button><button class="adm-btn" id="covCopyBtn" onclick="mirrorAllPosters()" title="Store your own copy of every poster"><i class="ti ti-cloud-upload" style="font-size:14px"></i> Save copies</button><button class="adm-btn pri" onclick="openAddTopicModal()"><i class="ti ti-plus"></i> Add topic</button></div></div>'
     +'<div class="cv-legend"><span><b style="color:#fbbf24">12</b>gold count = under '+ADMIN_COV_THIN+' questions</span><span><b style="color:#f87171">0</b>red = none yet</span><span><i style="background:#fb923c;border-radius:2px"></i>poster not stored on your site yet</span><span>Tick topics to delete them</span></div>'
     +(body||'<div class="adm-empty">Nothing matches this filter.</div>');
   applyTheme();
@@ -2194,178 +2193,6 @@ async function bulkDiff(diff){
     _bulkIds.clear();
     renderAdminStats();renderAdminBadges();await renderAdminSection();
   });
-}
-
-// ── PROMPT GENERATOR ─────────────────────────────────────────
-function openPromptGenerator(topicValue,topicType){
-  const existing=document.getElementById('promptGenModal');
-  if(existing)existing.remove();
-
-  const fmtOptions=[
-    {id:'pgFmtMc',val:'mc',label:'Multiple Choice'},
-    {id:'pgFmtType',val:'type',label:'Type Answer'},
-    {id:'pgFmtChar',val:'char',label:'Name Character'}
-  ];
-
-  const modal=document.createElement('div');
-  modal.id='promptGenModal';
-  modal.style.cssText='position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#0008;padding:20px';
-  modal.innerHTML=`
-    <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:16px;padding:28px;width:100%;max-width:520px;display:flex;flex-direction:column;gap:18px;max-height:90vh;overflow-y:auto">
-      <div style="display:flex;align-items:center;justify-content:space-between">
-        <div style="font-family:'Lilita One',cursive;font-size:18px;color:var(--text)">Generate Prompt</div>
-        <button onclick="document.getElementById('promptGenModal').remove()" style="background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;line-height:1;padding:2px 6px;border-radius:6px">&times;</button>
-      </div>
-
-      <div style="display:flex;flex-direction:column;gap:6px">
-        <label style="font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.08em;text-transform:uppercase">Topic</label>
-        <div style="display:flex;gap:10px">
-          <div style="flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:8px 12px;font-size:13px;font-weight:700;color:var(--text)">${topicValue}</div>
-          <div style="background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:8px 12px;font-size:13px;font-weight:700;color:var(--muted)">${topicType}</div>
-        </div>
-      </div>
-
-      <div style="display:flex;flex-direction:column;gap:6px">
-        <label style="font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.08em;text-transform:uppercase">Difficulty</label>
-        <div style="display:flex;gap:8px">
-          ${['Easy','Normal','Hard'].map(d=>`<button id="pgDiff${d}" onclick="pgSetDiff('${d}')" style="flex:1;padding:7px;border-radius:8px;font-family:'Nunito',sans-serif;font-size:12px;font-weight:800;cursor:pointer;border:1px solid var(--border2);background:var(--bg3);color:var(--muted);transition:all .15s">${d}</button>`).join('')}
-        </div>
-      </div>
-
-      <div style="display:flex;flex-direction:column;gap:6px">
-        <label style="font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.08em;text-transform:uppercase">Format <span style="font-size:10px;font-weight:600;color:var(--muted)">(multi-select)</span></label>
-        <div style="display:flex;gap:8px">
-          ${fmtOptions.map(f=>`<button id="${f.id}" onclick="pgToggleFmt('${f.val}')" style="flex:1;padding:7px;border-radius:8px;font-family:'Nunito',sans-serif;font-size:12px;font-weight:800;cursor:pointer;border:1px solid var(--border2);background:var(--bg3);color:var(--muted);transition:all .15s">${f.label}</button>`).join('')}
-        </div>
-      </div>
-
-      <div style="display:flex;flex-direction:column;gap:6px">
-        <label style="font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.08em;text-transform:uppercase">Quantity</label>
-        <div style="display:flex;gap:8px;align-items:center">
-          ${[10,20,30].map(q=>`<button id="pgQty${q}" onclick="pgSetQty(${q})" style="flex:1;padding:7px;border-radius:8px;font-family:'Nunito',sans-serif;font-size:12px;font-weight:800;cursor:pointer;border:1px solid var(--border2);background:var(--bg3);color:var(--muted);transition:all .15s">${q}</button>`).join('')}
-          <input id="pgQtyCustom" type="number" min="1" max="200" placeholder="Custom" oninput="pgSetQtyCustom()" style="flex:1;padding:7px 10px;border-radius:8px;font-family:'Nunito',sans-serif;font-size:12px;font-weight:800;border:1px solid var(--border2);background:var(--bg3);color:var(--text);text-align:center;outline:none">
-        </div>
-      </div>
-
-      <div style="display:flex;flex-direction:column;gap:6px">
-        <label style="font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.08em;text-transform:uppercase">Preview</label>
-        <pre id="pgPreview" style="background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:12px;font-size:11px;color:var(--text);white-space:pre-wrap;word-break:break-word;font-family:'Nunito',sans-serif;line-height:1.6;min-height:60px;margin:0"></pre>
-      </div>
-
-      <button onclick="pgCopy()" style="background:var(--accent);border:1px solid var(--accent);color:#fff;font-family:'Nunito',sans-serif;font-size:13px;font-weight:800;padding:10px;border-radius:9px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:opacity .2s" onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">
-        <i class="ti ti-copy" style="font-size:14px"></i> <span id="pgCopyLabel">Copy Prompt</span>
-      </button>
-    </div>
-  `;
-  document.body.appendChild(modal);
-  applyTheme();
-
-  modal._topicValue=topicValue;
-  modal._topicType=topicType;
-  modal._diff=null;
-  modal._fmts=new Set();
-  modal._qty=null;
-
-  modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});
-  pgUpdatePreview();
-}
-
-function pgSetDiff(d){
-  const modal=document.getElementById('promptGenModal');
-  modal._diff=d;
-  ['Easy','Normal','Hard'].forEach(x=>{
-    const btn=document.getElementById('pgDiff'+x);
-    const active=x===d;
-    btn.style.background=active?'var(--accent-soft)':'var(--bg3)';
-    btn.style.borderColor=active?'var(--accent)':'var(--border2)';
-    btn.style.color=active?'var(--accent)':'var(--muted)';
-  });
-  pgUpdatePreview();
-}
-
-function pgToggleFmt(val){
-  const modal=document.getElementById('promptGenModal');
-  if(modal._fmts.has(val))modal._fmts.delete(val);else modal._fmts.add(val);
-  const map={mc:'pgFmtMc',type:'pgFmtType',char:'pgFmtChar'};
-  ['mc','type','char'].forEach(v=>{
-    const btn=document.getElementById(map[v]);
-    const active=modal._fmts.has(v);
-    btn.style.background=active?'var(--accent-soft)':'var(--bg3)';
-    btn.style.borderColor=active?'var(--accent)':'var(--border2)';
-    btn.style.color=active?'var(--accent)':'var(--muted)';
-  });
-  pgUpdatePreview();
-}
-
-function pgSetQty(q){
-  const modal=document.getElementById('promptGenModal');
-  modal._qty=q;
-  document.getElementById('pgQtyCustom').value='';
-  [10,20,30].forEach(x=>{
-    const btn=document.getElementById('pgQty'+x);
-    const active=x===q;
-    btn.style.background=active?'var(--accent-soft)':'var(--bg3)';
-    btn.style.borderColor=active?'var(--accent)':'var(--border2)';
-    btn.style.color=active?'var(--accent)':'var(--muted)';
-  });
-  pgUpdatePreview();
-}
-
-function pgSetQtyCustom(){
-  const modal=document.getElementById('promptGenModal');
-  const v=parseInt(document.getElementById('pgQtyCustom').value,10);
-  modal._qty=(!isNaN(v)&&v>0)?v:null;
-  [10,20,30].forEach(x=>{
-    const btn=document.getElementById('pgQty'+x);
-    btn.style.background='var(--bg3)';
-    btn.style.borderColor='var(--border2)';
-    btn.style.color='var(--muted)';
-  });
-  pgUpdatePreview();
-}
-
-function pgBuildPrompt(){
-  const modal=document.getElementById('promptGenModal');
-  if(!modal)return'';
-  const{_topicValue:tv,_topicType:tt,_diff:diff,_fmts:fmts,_qty:qty}=modal;
-  if(!fmts.size||!qty)return'(configure format and quantity above)';
-  const fmtValList=[...fmts];
-  const blocks=fmtValList.map(f=>{
-    const perFmt=fmtValList.length>1?Math.round(qty/fmtValList.length):qty;
-    const diffLine=diff?'\nDifficulty: '+diff.toLowerCase():'';
-    return'Generate exactly '+perFmt+' trivia questions.\nTopic type: '+tt+'\nTopic value: '+tv+'\nFormat: '+f+diffLine+'\nOutput only the SQL INSERT statement.';
-  });
-  return blocks.join('\n\n');
-}
-
-function pgUpdatePreview(){
-  const pre=document.getElementById('pgPreview');
-  if(pre)pre.textContent=pgBuildPrompt();
-}
-
-function pgCopy(){
-  const text=pgBuildPrompt();
-  if(text.startsWith('('))return;
-  navigator.clipboard.writeText(text).then(()=>{
-    const lbl=document.getElementById('pgCopyLabel');
-    if(!lbl)return;
-    lbl.textContent='Copied!';
-    setTimeout(()=>{if(lbl)lbl.textContent='Copy Prompt';},2000);
-  });
-}
-
-// ── COVERAGE GAP: thinnest-topic shortcut ────────────────────
-function openCoverageGapPrompt(){
-  const approved=adminLite.filter(q=>q.status==='approved');
-  const allTopics=[...ADMIN_ANIME_TOPICS,...ADMIN_GENRE_TOPICS];
-  let thinnest=null,min=Infinity;
-  allTopics.forEach(t=>{
-    const n=approved.filter(q=>(q.topic_value||'')===t).length;
-    if(n<min){min=n;thinnest=t;}
-  });
-  if(!thinnest)return;
-  const type=ADMIN_ANIME_TOPICS.includes(thinnest)?'anime':'genre';
-  openPromptGenerator(thinnest,type);
 }
 
 // ── QUICK DIFFICULTY INLINE EDIT ─────────────────────────────
