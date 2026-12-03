@@ -882,3 +882,33 @@ body:has(#page-admin.active) #mainNav{display:none!important}
 /* Picture questions keep their own shape in Review (only character pictures are 2:3) */
 #admLegacy .admin-q-thumb.free{flex:0 0 auto;width:auto;height:auto;max-width:170px;display:flex;align-items:center;justify-content:center}
 #admLegacy .admin-q-thumb.free img{width:auto;height:auto;max-width:170px;max-height:120px;object-fit:contain}
+
+/* Character cards: keep the pencil and tick box above the picture */
+#admLegacy .char-lib-edit-fab{z-index:3}#admLegacy .char-lib-cb{z-index:3}
+/* Coverage grid: format counts under each poster instead of the thin bar */
+#adminCoverage .cv-fc{display:flex;flex-wrap:wrap;gap:4px 10px}
+/* Coverage: show details pop-up */
+#covDetailView{position:fixed;inset:0;z-index:1250;background:#05040acc;backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:20px}
+#covDetailView .cvd-box{position:relative;width:100%;max-width:720px;max-height:90vh;overflow-y:auto;background:#242b5d;border:1.5px solid #ffffff1a;border-radius:20px;box-shadow:0 24px 60px #000a;padding:26px;font-family:'Nunito',sans-serif;color:#EEEFF6}
+#covDetailView .cvd-x{position:absolute;top:14px;right:14px;width:34px;height:34px;border:0;border-radius:10px;background:#ffffff0f;color:#EEEFF6;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#covDetailView .cvd-cols{display:grid;grid-template-columns:200px 1fr;gap:22px;align-items:start}
+#covDetailView .cvd-poster{position:relative;width:100%;aspect-ratio:2/3;border:0;padding:0;border-radius:14px;background:#1a2050 center/cover no-repeat;box-shadow:0 0 0 1.5px #ffffff14,0 10px 24px #0004;cursor:zoom-in}
+#covDetailView .cvd-poster.none{cursor:default;box-shadow:none;outline:1.5px dashed #ffffff33;outline-offset:-1.5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#9aa3d6;font-size:28px}
+#covDetailView .cvd-poster.none small{font:800 12px 'Nunito',sans-serif}
+#covDetailView .cvd-info{display:flex;flex-direction:column;gap:12px;min-width:0;padding-right:30px}
+#covDetailView .cvd-name{font:400 24px/1.15 'Lilita One',cursive}
+#covDetailView .cvd-sum{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font:800 13px 'Nunito',sans-serif;color:#c3caf0}
+#covDetailView .cvd-total{font:400 34px/1 'Lilita One',cursive;color:#F6C98E}
+#covDetailView .cvd-st{padding:3px 10px;border-radius:99px;font:900 11px 'Nunito',sans-serif;align-self:center}
+#covDetailView .cvd-note{font:700 12px 'Nunito',sans-serif;color:#fbbf24;margin-top:-6px}
+#covDetailView .cvd-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#covDetailView .cvd-tile{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#1f2657;border:1.5px solid #ffffff12}
+#covDetailView .cvd-tile>i{font-size:22px;color:var(--f,#c3caf0)}
+#covDetailView .cvd-tile b{display:block;font:400 22px/1 'Lilita One',cursive}
+#covDetailView .cvd-tile small{font:800 11px 'Nunito',sans-serif;color:#c3caf0}
+#covDetailView .cvd-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+#covDetailView .cvd-b{display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border:0;border-radius:99px;background:#ffffff0f;color:#EEEFF6;font:900 12px 'Nunito',sans-serif;cursor:pointer}
+#covDetailView .cvd-b:hover{background:#ffffff1a}
+#covDetailView .cvd-b.main{background:#F6C98E;color:#1f2657}
+@media (max-width:640px){#covDetailView .cvd-cols{grid-template-columns:1fr}#covDetailView .cvd-poster{max-width:170px;margin:0 auto}#covDetailView .cvd-tiles{grid-template-columns:1fr}}
+#covDetailView .cvf-mc{--f:#F6C98E}#covDetailView .cvf-tta{--f:#96C7FF}#covDetailView .cvf-char{--f:#F6A5B8}#covDetailView .cvf-scene{--f:#86efac}

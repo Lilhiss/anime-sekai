@@ -1207,7 +1207,7 @@ function renderAdminCoverage(){
   const row=(t,kind)=>{
     const st=state(t),key=t.name,gen=kind==='general';
     const pl=ADMIN_POSTERS[t.name]||[],p=pl[0];
-    const thumb=kind==='anime'?(p?'<button class="cv-thumb" style="background-image:url(&quot;'+esc(p)+'&quot;)" onclick="covPosterMenu(this)" title="Click to enlarge'+(pl.some(u=>!isOwnPoster(u))?' · not stored on your site yet':'')+'">'+(pl.length>1?'<span class="cv-pc">'+pl.length+'</span>':'')+(pl.some(u=>!isOwnPoster(u))?'<span class="cv-ext"></span>':'')+'</button>':'<button class="cv-thumb none" onclick="covFetchOne(this)" title="No poster — click to fetch from MyAnimeList"><i class="ti ti-photo-off"></i></button>'):'<span class="cv-thumb blank"><i class="ti '+(gen?'ti-world':'ti-masks-theater')+'"></i></span>';
+    const thumb=kind==='anime'?(p?'<button class="cv-thumb" style="background-image:url(&quot;'+esc(p)+'&quot;)" onclick="covDetails(covName(this))" title="Show details'+(pl.some(u=>!isOwnPoster(u))?' · not stored on your site yet':'')+'">'+(pl.length>1?'<span class="cv-pc">'+pl.length+'</span>':'')+(pl.some(u=>!isOwnPoster(u))?'<span class="cv-ext"></span>':'')+'</button>':'<button class="cv-thumb none" onclick="covFetchOne(this)" title="No poster — click to fetch from MyAnimeList"><i class="ti ti-photo-off"></i></button>'):'<span class="cv-thumb blank"><i class="ti '+(gen?'ti-world':'ti-masks-theater')+'"></i></span>';
     const act=(gen?'':ic('coverageJumpToBrowse(covName(this))','ti-eye','View questions'))
       +(!gen&&t.char>0?ic('coverageJumpToCharacters(covName(this))','ti-user-circle','Characters'):'')
       +(t.total>0?ic(gen?"exportTopicQuestions('__general__')":'exportTopicQuestions(covName(this))','ti-download','Export'):'');
@@ -1215,18 +1215,18 @@ function renderAdminCoverage(){
       +(gen?'<span style="width:16px"></span>':'<input type="checkbox" class="cov-cb" onchange="toggleCovRow(covName(this),this)">')
       +thumb
       +'<div class="cv-nm"><b>'+esc(t.name)+'</b><small>'+[['mc',t.mc],['tta',t.type],['char',t.char],['scene',t.scene]].map(([f,n])=>'<span class="cv-f cvf-'+f+(n?'':' z')+'"><i></i>'+n+'</span>').join('')+'</small></div>'
-      +'<div class="cv-bar" title="MC '+t.mc+' · Type the Answer '+t.type+' · Name the Character '+t.char+' · Guess the Scene '+t.scene+'"><span style="width:'+Math.min(100,Math.round(t.total/(gen?Math.max(1,t.total):maxT)*100))+'%">'+[['mc',t.mc],['tta',t.type],['char',t.char],['scene',t.scene]].filter(([,n])=>n).map(([f,n])=>'<i class="cvf-'+f+'" style="flex:'+n+'"></i>').join('')+'</span></div>'
+
       +'<span class="cv-n">'+t.total+'</span>'
       +'<div class="cv-act">'+act+'</div></div>';
   };
   const card=t=>{
     const st=state(t),pl=ADMIN_POSTERS[t.name]||[],p=pl[0],ext=pl.some(u=>!isOwnPoster(u));
     const fb=[['mc',t.mc],['tta',t.type],['char',t.char],['scene',t.scene]];
-    const poster=p?'<button class="cv-poster" style="background-image:url(&quot;'+esc(p)+'&quot;)" onclick="covPosterMenu(this)" title="Click to enlarge'+(ext?' · not stored on your site yet':'')+'">'+(pl.length>1?'<span class="cv-pc">'+pl.length+'</span>':'')+(ext?'<span class="cv-ext"></span>':'')+'<span class="cv-cnt">'+t.total+'</span></button>'
+    const poster=p?'<button class="cv-poster" style="background-image:url(&quot;'+esc(p)+'&quot;)" onclick="covDetails(covName(this))" title="Show details'+(ext?' · not stored on your site yet':'')+'">'+(pl.length>1?'<span class="cv-pc">'+pl.length+'</span>':'')+(ext?'<span class="cv-ext"></span>':'')+'<span class="cv-cnt">'+t.total+'</span></button>'
       :'<button class="cv-poster none" onclick="covFetchOne(this)" title="Fetch from MyAnimeList"><i class="ti ti-photo-off"></i><small>Fetch poster</small><span class="cv-cnt">'+t.total+'</span></button>';
     return '<div class="admin-cov-row cv-card '+st+'" data-name="'+esc(t.name)+'"><input type="checkbox" class="cov-cb" onchange="toggleCovRow(covName(this),this)">'+poster
-      +'<b title="'+esc(t.name)+'">'+esc(t.name)+'</b>'
-      +'<div class="cv-bar" title="MC '+t.mc+' · Type the Answer '+t.type+' · Name the Character '+t.char+' · Guess the Scene '+t.scene+'"><span style="width:'+Math.min(100,Math.round(t.total/maxT*100))+'%">'+fb.filter(([,n])=>n).map(([f,n])=>'<i class="cvf-'+f+'" style="flex:'+n+'"></i>').join('')+'</span></div>'
+      +'<b title="'+esc(t.name)+'" style="cursor:pointer" onclick="covDetails(covName(this))">'+esc(t.name)+'</b>'
+      +'<div class="cv-fc" title="MC '+t.mc+' · Type the Answer '+t.type+' · Name the Character '+t.char+' · Guess the Scene '+t.scene+'">'+fb.map(([f,n])=>'<span class="cv-f cvf-'+f+(n?'':' z')+'"><i></i>'+n+'</span>').join('')+'</div>'
       +'<div class="cv-tools2">'+ic('coverageJumpToBrowse(covName(this))','ti-eye','View questions')+(t.char>0?ic('coverageJumpToCharacters(covName(this))','ti-user-circle','Characters'):'')+(t.total>0?ic('exportTopicQuestions(covName(this))','ti-download','Export'):'')+'</div></div>';
   };
   const group=(title,sub,list,kind)=>{const rows=list.filter(t=>pass(t,kind)).sort((a,b)=>a.total-b.total);if(!rows.length)return '';if(kind==='anime'&&covView==='grid')return '<div class="adm-panel cv-group"><div class="adm-ph"><b>'+title+'</b><span class="adm-mute">'+sub+'</span><span class="cv-key"><span class="cv-f cvf-mc"><i></i>MC</span><span class="cv-f cvf-tta"><i></i>Type</span><span class="cv-f cvf-char"><i></i>Character</span><span class="cv-f cvf-scene"><i></i>Scene</span></span></div><div class="cv-grid">'+rows.map(card).join('')+'</div></div>';return '<div class="adm-panel cv-group"><div class="adm-ph"><b>'+title+'</b><span class="adm-mute">'+sub+'</span>'+(kind==='anime'||kind==='genre'?'<span class="cv-key"><span class="cv-f cvf-mc"><i></i>MC</span><span class="cv-f cvf-tta"><i></i>Type</span><span class="cv-f cvf-char"><i></i>Character</span><span class="cv-f cvf-scene"><i></i>Scene</span></span>':'')+'</div><div class="cv-list">'+rows.map(t=>row(t,kind)).join('')+'</div></div>';};
@@ -1269,6 +1269,39 @@ async function covFetchOne(el){
   let url=null;try{url=await fetchAndSavePoster(name);}catch(e){el.disabled=false;el.innerHTML='<i class="ti ti-photo-off"></i>';if(e&&e.saveFail){await covAsk('Found a poster for "'+name+'" but couldn\'t save it:\n\n'+e.message+'\n\nIf this says "No topic row", the name on your questions doesn\'t match the topics table. Run the latest supabase/posters.sql.',{cancel:''});return;}await covAsk('MyAnimeList is unreachable right now. Try again later, or add the link yourself via the poster editor.',{cancel:''});return;}
   if(url){renderAdminCoverage();const s=document.getElementById('covSearch');}
   else{el.disabled=false;el.innerHTML='<i class="ti ti-photo-off"></i>';if(await covAsk('No MyAnimeList match for "'+name+'". Add poster links yourself?',{ok:'Paste link'}))covSetPosterUrl(name);}
+}
+// Click a show in Coverage: poster on the left, its numbers per format on the right.
+function covDetails(name){
+  const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  const c=(ADMIN_TOPIC_COUNTS&&ADMIN_TOPIC_COUNTS[name])||{};
+  const t={mc:c.mc||0,type:c.type||0,char:c.char||0,scene:c.scene||0};t.total=c.total||(t.mc+t.type+t.char+t.scene);
+  const pl=ADMIN_POSTERS[name]||[],p=pl[0];
+  const st=t.total===0?['Empty','#f87171']:t.total<ADMIN_COV_THIN?['Thin','#fbbf24']:['Good','#4ade80'];
+  const pct=n=>t.total?Math.round(n/t.total*100)+'%':'0%';
+  const tile=(lbl,f,ic,n)=>'<div class="cvd-tile cvf-'+f+'"><i class="ti '+ic+'"></i><div><b>'+n.toLocaleString()+'</b><small>'+lbl+' · '+pct(n)+'</small></div></div>';
+  window._covDN=name;
+  let ov=document.getElementById('covDetailView');if(ov)ov.remove();
+  ov=document.createElement('div');ov.id='covDetailView';
+  const shut="document.getElementById('covDetailView').remove();";
+  ov.innerHTML='<div class="cvd-box" onclick="event.stopPropagation()">'
+    +'<button class="cvd-x" title="Close"><i class="ti ti-x"></i></button>'
+    +'<div class="cvd-cols">'
+    +(p?'<button class="cvd-poster" style="background-image:url(&quot;'+esc(p)+'&quot;)" title="View posters" onclick="covPosterMenu(_covDN)">'+(pl.length>1?'<span class="cv-pc">'+pl.length+'</span>':'')+'</button>'
+       :'<div class="cvd-poster none"><i class="ti ti-photo-off"></i><small>No poster</small></div>')
+    +'<div class="cvd-info"><div class="cvd-name">'+esc(name)+'</div>'
+    +'<div class="cvd-sum"><span class="cvd-total">'+t.total.toLocaleString()+'</span><span>approved questions</span><span class="cvd-st" style="color:'+st[1]+';background:'+st[1]+'1f">'+st[0]+'</span></div>'
+    +(t.total<ADMIN_COV_THIN?'<div class="cvd-note">'+(ADMIN_COV_THIN-t.total)+' more to reach '+ADMIN_COV_THIN+'.</div>':'')
+    +'<div class="cvd-tiles">'+tile('Multiple choice','mc','ti-list-check',t.mc)+tile('Type the answer','tta','ti-keyboard',t.type)+tile('Name the character','char','ti-user-circle',t.char)+tile('Guess the scene','scene','ti-movie',t.scene)+'</div>'
+    +'<div class="cvd-acts">'
+    +'<button class="cvd-b main" onclick="'+shut+'coverageJumpToBrowse(_covDN)"><i class="ti ti-eye"></i> View questions</button>'
+    +(t.char>0?'<button class="cvd-b" onclick="'+shut+'coverageJumpToCharacters(_covDN)"><i class="ti ti-user-circle"></i> Characters</button>':'')
+    +(t.total>0?'<button class="cvd-b" onclick="exportTopicQuestions(_covDN)"><i class="ti ti-download"></i> Export</button>':'')
+    +(p?'<button class="cvd-b" onclick="covPosterMenu(_covDN)"><i class="ti ti-photo"></i> Posters</button>':'')
+    +'</div></div></div></div>';
+  const close=()=>{ov.remove();document.removeEventListener('keydown',key);};
+  const key=e=>{if(e.key==='Escape'&&!document.getElementById('covPosterView'))close();};
+  document.addEventListener('keydown',key);
+  ov.onclick=close;document.body.appendChild(ov);ov.querySelector('.cvd-x').onclick=close;
 }
 function covPosterMenu(el,startIdx){
   const name=typeof el==='string'?el:covName(el),list=ADMIN_POSTERS[name]||[];if(!list.length)return;
