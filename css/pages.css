@@ -850,3 +850,32 @@ body:has(#page-admin.active) #mainNav{display:none!important}
 #adminEditModal .action-btn,#charEditModal .action-btn,#addTopicModal .action-btn,#covDeleteModal .action-btn,#charFmtModal .action-btn{border-radius:99px!important;font-family:'Nunito',sans-serif!important;font-weight:900!important;box-shadow:none!important}
 #adminEditModal .action-btn.secondary,#charEditModal .action-btn.secondary,#addTopicModal .action-btn.secondary,#covDeleteModal .action-btn.secondary,#charFmtModal .action-btn.secondary{border:0!important;background:#ffffff0f!important;color:#EEEFF6!important}
 #adminEditModal .action-btn.primary,#charEditModal .action-btn.primary,#addTopicModal .action-btn.primary,#charFmtModal .action-btn.primary{border:0!important;background:#F6C98E!important;color:#1f2657!important}
+/* ── Admin polish (2026-12-02): compact review cards, chip order, two-column character editor,
+   loading shimmer, clearer empty states, quicker screen switch ── */
+#admLegacy .admin-q-body{display:flex;gap:14px;align-items:flex-start;min-width:0}
+#admLegacy .admin-q-main{flex:1;min-width:0}
+#admLegacy .admin-q-thumb{flex:0 0 92px;height:122px;padding:0;border:1.5px solid #ffffff14;border-radius:10px;overflow:hidden;background:#1f2657;cursor:zoom-in;transition:border-color .15s}
+#admLegacy .admin-q-thumb:hover{border-color:#F6C98E80}
+#admLegacy .admin-q-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+#admLegacy .admin-topic-pill.admin-topic-clear{background:#F6C98E!important;color:#1f2657!important;font-weight:900!important}
+/* Character editor: picture on the left, fields on the right */
+#charEditModal .ce-cols{display:grid;grid-template-columns:220px 1fr;gap:20px;align-items:start}
+#charEditModal .ce-fields{display:flex;flex-direction:column;gap:14px;min-width:0}
+#charEditModal .ce-pic{position:sticky;top:0}
+#charEditModal #ceImgPreviewWrap{border-radius:14px;overflow:hidden;background:#1f2657;border:1.5px solid #ffffff14;aspect-ratio:2/3;align-items:center;justify-content:center}
+#charEditModal #ceImgPreview{width:100%;height:100%;object-fit:cover;display:block}
+#charEditModal .ce-pic-empty{display:none;aspect-ratio:2/3;border-radius:14px;border:1.5px dashed #ffffff26;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#9aa3d6;font:800 12px 'Nunito',sans-serif}
+#charEditModal .ce-pic-empty span{font-size:34px;opacity:.6}
+#charEditModal #ceImgPreviewWrap[style*="none"]+.ce-pic-empty{display:flex}
+@media (max-width:640px){#charEditModal .ce-cols{grid-template-columns:1fr}#charEditModal .ce-pic{position:static;max-width:180px;margin:0 auto}}
+/* Character cards: soft shimmer while the picture loads */
+#admLegacy .char-lib-img-wrap{background:linear-gradient(100deg,#1f2657 30%,#2b3263 50%,#1f2657 70%)!important;background-size:300% 100%!important;animation:admShimmer 1.4s linear infinite}
+#admLegacy .char-lib-img{position:relative;z-index:1;background:#1f2657}
+@keyframes admShimmer{from{background-position:100% 0}to{background-position:0 0}}
+/* Empty states: icon + brighter text so "nothing here" reads as on purpose */
+#admLegacy .admin-empty,#admLegacy .char-lib-empty{display:flex!important;align-items:center;gap:12px;background:#2b3263!important;color:#dfe3fa!important;font-size:14px!important}
+#admLegacy .admin-empty::before,#admLegacy .char-lib-empty::before{content:"\eac4";font-family:'tabler-icons';font-size:22px;color:#F6C98E;flex-shrink:0;width:40px;height:40px;border-radius:12px;background:#F6C98E1a;display:inline-flex;align-items:center;justify-content:center}
+/* Quicker screen switch */
+#admLegacy .slide-in{animation-duration:.18s!important}
+#admLegacy .char-lib-no-img{position:relative;z-index:1;background:#1f2657}
+#charEditModal .ghost-btn,#adminEditModal .ghost-btn,#addTopicModal .ghost-btn{border:0!important;border-radius:99px!important;background:#ffffff0f!important;color:#EEEFF6!important;font:900 13px 'Nunito',sans-serif!important;padding:0 20px!important;box-shadow:none!important}

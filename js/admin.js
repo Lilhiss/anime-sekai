@@ -189,9 +189,10 @@ function renderAdminPendingTopics(){
   if(!counts.size){topicsEl.style.display='none';topicsEl.innerHTML='';return;}
   // Reset a filter that no longer matches any pending question
   if(adminPendingTopicFilter&&!counts.has(adminPendingTopicFilter))adminPendingTopicFilter=null;
-  const topics=[...counts.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+  // Shows with the most waiting come first
+  const topics=[...counts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
   topicsEl.style.display='flex';
-  topicsEl.innerHTML=topics.map(([topic,count])=>
+  topicsEl.innerHTML=(adminPendingTopicFilter?`<button class="admin-topic-pill admin-topic-clear" onclick="togglePendingTopicFilter(adminPendingTopicFilter)"><i class="ti ti-x" style="font-size:11px"></i> Show all</button>`:'')+topics.map(([topic,count])=>
     `<button class="admin-topic-pill${topic===adminPendingTopicFilter?' active':''}" onclick="togglePendingTopicFilter('${topic.replace(/'/g,"\\'")}')">${topic} <span class="admin-tab-count">${count}</span></button>`
   ).join('');
 }
@@ -1482,8 +1483,9 @@ function buildAdminCard(q){
        <button class="admin-btn delete" onclick="adminDelete('${q.id}')"><i class="ti ti-trash" style="font-size:12px"></i> Delete</button>`
     :(q.status==='pending'?`<button class="admin-btn approve" onclick="adminApprove('${q.id}')"><i class="ti ti-check" style="font-size:12px"></i> Approve</button>`:q.status==='approved'?`<button class="admin-btn dismiss" onclick="adminSendToReview('${q.id}')" title="Send this approved question back to the Submitted review queue"><i class="ti ti-rotate" style="font-size:12px"></i> Send to Review</button>`:'')+`<button class="admin-btn delete" onclick="adminDelete('${q.id}')"><i class="ti ti-trash" style="font-size:12px"></i> Delete</button>`);
 
+  // Small thumbnail on the left (click for full size) so several cards fit on screen
   const mediaHtml=q.media_url
-    ?`<div style="margin-top:6px;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:var(--bg3);display:flex;align-items:center;justify-content:center"><img src="${q.media_url}" alt="Submitted image" style="width:100%;height:auto;max-height:260px;object-fit:contain;display:block" onerror="this.parentElement.style.display='none'"></div>`
+    ?`<button type="button" class="admin-q-thumb" title="View full size" data-u="${String(q.media_url).replace(/"/g,'&quot;')}" onclick="window.pixZoom?pixZoom(this.dataset.u):window.open(this.dataset.u,'_blank')"><img src="${q.media_url}" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"></button>`
     :'';
 
   const diffVal=q.difficulty||'normal';
@@ -1492,11 +1494,11 @@ function buildAdminCard(q){
 
   card.innerHTML=`
     <input type="checkbox" class="admin-card-cb" data-id="${q.id}" ${cbChecked?'checked':''} onchange="_bulkToggle('${q.id}',this)" title="Select for bulk action">
-    <div>
+    <div class="admin-q-body">${mediaHtml}<div class="admin-q-main">
       <div class="admin-q-text">${_adminHL(q.question)}</div>
-      ${optionsHtml}${answerHtml}${charOptsHtml}${aliasHtml}${mediaHtml}
+      ${optionsHtml}${answerHtml}${charOptsHtml}${aliasHtml}
       <div class="admin-linked-box" id="adminLinked_${q.id}" style="display:none"></div>
-    </div>
+    </div></div>
     <div class="admin-q-meta">
       <span class="admin-badge format">${fmtLabel[q.format]||q.format}</span>
       <span class="admin-badge">${q.topic_value?_adminHL(q.topic_value):'General'}</span>

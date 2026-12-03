@@ -139,6 +139,7 @@ function modal(title,icon,body,wide){
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('pixModal'))closeModal();});
 function zoom(url,label){modal(esc(label||'Picture'),'ti-photo','<div class="pix-full"><img src="'+esc(url)+'" alt=""></div>',true);}
+window.pixZoom=zoom;
 const testImg=u=>new Promise(res=>{if(!u)return res(null);const i=new Image();const t=setTimeout(()=>{i.src='';res(null);},12000);i.onload=()=>{clearTimeout(t);res(i.naturalWidth>0?{w:i.naturalWidth,h:i.naturalHeight}:null);};i.onerror=()=>{clearTimeout(t);res(null);};i.referrerPolicy='no-referrer';i.src=u;});
 
 /* ── crop to 2:3 (460 × 690 WebP) ── */

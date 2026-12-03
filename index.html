@@ -3213,11 +3213,19 @@ new MutationObserver(sync).observe(chips,{childList:true});sync();})();
 
   <!-- CHARACTER EDIT MODAL (Character Library) -->
   <div id="charEditModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);z-index:1100;align-items:center;justify-content:center;padding:20px">
-    <div style="background:var(--bg2);border:1px solid var(--card-border);border-radius:20px;padding:28px;width:100%;max-width:480px;display:flex;flex-direction:column;gap:14px;max-height:90vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--border2) transparent">
+    <div style="background:var(--bg2);border:1px solid var(--card-border);border-radius:20px;padding:28px;width:100%;max-width:760px;display:flex;flex-direction:column;gap:14px;max-height:90vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--border2) transparent">
       <div style="display:flex;align-items:center;justify-content:space-between">
         <div style="font-family:'Lilita One',cursive;font-size:20px;color:var(--text)">🎭 Edit Character</div>
         <button onclick="closeCharEdit()" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:20px;padding:0;display:flex;align-items:center"><i class="ti ti-x"></i></button>
       </div>
+      <div class="ce-cols">
+        <div class="ce-pic">
+      <div id="ceImgPreviewWrap" style="display:none">
+        <img id="ceImgPreview" alt="Preview"  onerror="this.parentElement.style.display='none'">
+      </div>
+          <div class="ce-pic-empty"><span>🎭</span>No picture</div>
+        </div>
+        <div class="ce-fields">
       <div>
         <label class="form-label">Name</label>
         <input class="form-input" id="ceAnswer" type="text" placeholder="Character name">
@@ -3251,8 +3259,7 @@ new MutationObserver(sync).observe(chips,{childList:true});sync();})();
         <label class="form-label">Image URL <span class="optional-tag">Optional</span></label>
         <input class="form-input" id="ceMediaUrl" type="url" placeholder="https://… (direct image link)" oninput="ceImagePreview()">
       </div>
-      <div id="ceImgPreviewWrap" style="display:none;border-radius:10px;border:1px solid var(--border);background:var(--bg3)">
-        <img id="ceImgPreview" alt="Preview" style="max-width:100%;width:auto;height:auto;display:block;margin:0 auto" onerror="this.parentElement.style.display='none'">
+        </div>
       </div>
       <div class="form-hint" id="ceScopeNote" style="margin-top:-4px"></div>
       <div id="ceErr" style="display:none;font-size:12px;color:#f87171;font-weight:700"></div>
