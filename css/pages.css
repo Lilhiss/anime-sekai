@@ -815,3 +815,38 @@ body:has(#page-admin.active) #mainNav{display:none!important}
 .sky-acts .adm-btn.pri{flex:1}
 @media (max-width:1100px){.sky-wrap{grid-template-columns:minmax(0,1fr)}.sky-detail{position:static}}
 @media (max-width:1100px){.adm-queue{grid-template-columns:repeat(3,minmax(0,1fr))}.adm-home-grid,.adm-pl{grid-template-columns:minmax(0,1fr)}.adm-pl-detail{position:static}}
+
+/* ── Older admin screens: same look as Home / Scene pictures (2026-12-02) ──
+   Review, Questions, Characters, Suggestions, Messages, Site copy and the admin pop-ups
+   pick up the newer palette: flat navy panels, pill controls, chip filters. */
+#page-admin,#adminPreviewModal,#adminEditModal,#charEditModal,#addTopicModal,#covDeleteModal,#charFmtModal,#adminUnlockModal{
+  --bg2:#242b5d;--bg3:#2b3263;--card-bg:#242b5d;--card-border:#ffffff14}
+/* Review: "pending by show" filters become left-aligned chips in a scrollable strip */
+#admLegacy .admin-pending-topics{justify-content:flex-start!important;gap:6px!important;background:none!important;border:0!important;padding:0 2px 2px!important;margin:0 0 14px!important;max-height:132px;overflow-y:auto;scrollbar-width:thin}
+#admLegacy .admin-topic-pill{border:0!important;border-radius:99px!important;background:#ffffff0a!important;color:#d6dbf5!important;font:800 12px 'Nunito',sans-serif!important;padding:6px 12px!important;box-shadow:none!important}
+#admLegacy .admin-topic-pill:hover{background:#ffffff14!important;color:#EEEFF6!important}
+#admLegacy .admin-topic-pill.active{background:#EEEFF6!important;color:#1f2657!important}
+#admLegacy .admin-card-cb,#admLegacy .char-lib-cb{accent-color:#F6C98E;width:17px;height:17px}
+#admLegacy .admin-q-card img{border-radius:10px}
+/* Empty messages sit in a panel like Home's */
+#admLegacy .admin-empty,#admLegacy .char-lib-empty{background:#242b5d!important;border:1.5px solid #ffffff12!important;border-radius:16px!important;padding:18px 20px!important;font:700 13px 'Nunito',sans-serif!important;color:#c3caf0!important;text-align:left!important}
+/* Characters: cards like the Scene pictures cards */
+#admLegacy .char-lib-card{background:#1f2657!important;border:2px solid #ffffff14!important;border-radius:14px!important;box-shadow:none!important;transition:border-color .15s,transform .15s}
+#admLegacy .char-lib-card:hover{border-color:#F6C98E80!important;transform:translateY(-2px)}
+#admLegacy .char-lib-name{font:800 13px 'Nunito',sans-serif!important;color:#EEEFF6!important}
+#admLegacy .char-lib-del{background:none!important;border:0!important;color:#f87171!important;font:800 11px 'Nunito',sans-serif!important;padding:5px 8px!important;border-radius:99px!important;opacity:.75}
+#admLegacy .char-lib-del:hover{background:#f8717114!important;opacity:1}
+#admLegacy .char-lib-edit-fab{background:#1f2657cc!important;border:0!important;border-radius:8px!important;color:#EEEFF6!important}
+#admLegacy .char-lib-alias-tag{background:#ffffff0a!important;border:0!important;border-radius:99px!important;color:#d6dbf5!important}
+/* Site copy: tabs as chips, inputs and panels in the new palette */
+#admLegacy .act-tab{border:0!important;border-radius:99px!important;background:#ffffff0a!important;color:#d6dbf5!important;font:800 12px 'Nunito',sans-serif!important;padding:6px 13px!important}
+#admLegacy .act-tab.active{background:#EEEFF6!important;color:#1f2657!important;font-weight:900!important}
+#admLegacy #adminContent input[type=text],#admLegacy #adminContent input:not([type]),#admLegacy #adminContent textarea{background:#ffffff0a!important;border:1.5px solid #ffffff1a!important;border-radius:12px!important;color:#EEEFF6!important}
+#admLegacy #adminContent input:focus,#admLegacy #adminContent textarea:focus{border-color:#F6C98E80!important;outline:0}
+/* Admin pop-ups: flat panel instead of the glowing player pop-up */
+#adminPreviewModal>div:first-child,#adminEditModal>div:first-child,#charEditModal>div:first-child,#addTopicModal>div:first-child,#covDeleteModal>div:first-child,#charFmtModal>div:first-child{background:#242b5d!important;background-image:none!important;border:1.5px solid #ffffff1a!important;border-radius:20px!important;box-shadow:0 24px 60px #000a!important}
+#adminEditModal .form-input,#charEditModal .form-input,#addTopicModal .form-input,#charFmtModal .form-input{background:#ffffff0a!important;border:1.5px solid #ffffff1a!important;border-radius:12px!important;color:#EEEFF6!important}
+#adminEditModal .form-input:focus,#charEditModal .form-input:focus,#addTopicModal .form-input:focus{border-color:#F6C98E80!important}
+#adminEditModal .action-btn,#charEditModal .action-btn,#addTopicModal .action-btn,#covDeleteModal .action-btn,#charFmtModal .action-btn{border-radius:99px!important;font-family:'Nunito',sans-serif!important;font-weight:900!important;box-shadow:none!important}
+#adminEditModal .action-btn.secondary,#charEditModal .action-btn.secondary,#addTopicModal .action-btn.secondary,#covDeleteModal .action-btn.secondary,#charFmtModal .action-btn.secondary{border:0!important;background:#ffffff0f!important;color:#EEEFF6!important}
+#adminEditModal .action-btn.primary,#charEditModal .action-btn.primary,#addTopicModal .action-btn.primary,#charFmtModal .action-btn.primary{border:0!important;background:#F6C98E!important;color:#1f2657!important}
