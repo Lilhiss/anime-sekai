@@ -140,6 +140,9 @@ function modal(title,icon,body,wide){
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('pixModal'))closeModal();});
 function zoom(url,label){modal(esc(label||'Picture'),'ti-photo','<div class="pix-full"><img src="'+esc(url)+'" alt=""></div>',true);}
 window.pixZoom=zoom;
+// The PIN pop-up lives inside the page container (stacked at layer 1), so it fell behind the picker.
+// Lift it to the top of the page so it always shows above the admin pop-ups.
+(function(){const u=document.getElementById('adminUnlockModal');if(u&&u.parentElement!==document.body)document.body.appendChild(u);})();
 const testImg=u=>new Promise(res=>{if(!u)return res(null);const i=new Image();const t=setTimeout(()=>{i.src='';res(null);},12000);i.onload=()=>{clearTimeout(t);res(i.naturalWidth>0?{w:i.naturalWidth,h:i.naturalHeight}:null);};i.onerror=()=>{clearTimeout(t);res(null);};i.referrerPolicy='no-referrer';i.src=u;});
 
 /* ── crop to 2:3 (460 × 690 WebP) ── */
