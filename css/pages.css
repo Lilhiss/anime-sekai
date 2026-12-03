@@ -912,3 +912,6 @@ body:has(#page-admin.active) #mainNav{display:none!important}
 #covDetailView .cvd-b.main{background:#F6C98E;color:#1f2657}
 @media (max-width:640px){#covDetailView .cvd-cols{grid-template-columns:1fr}#covDetailView .cvd-poster{max-width:170px;margin:0 auto}#covDetailView .cvd-tiles{grid-template-columns:1fr}}
 #covDetailView .cvf-mc{--f:#F6C98E}#covDetailView .cvf-tta{--f:#96C7FF}#covDetailView .cvf-char{--f:#F6A5B8}#covDetailView .cvf-scene{--f:#86efac}
+/* Characters: show the whole 2:3 picture, not a square crop */
+#admLegacy .char-lib-img-wrap{aspect-ratio:2/3!important}
+#admLegacy .char-lib-img{width:100%!important;height:100%!important;object-fit:contain!important}
