@@ -1472,7 +1472,7 @@ function buildAdminCard(q){
     ?`<span class="admin-badge linked" onclick="jumpToSourceQuestion('${q.source_id}')" title="Jump to the MC question this was converted from"><i class="ti ti-link" style="font-size:10px"></i> Linked</span>`
     :'';
 
-  const editBtn=`<button class="admin-btn edit" onclick="openAdminEdit('${q.id}')"><i class="ti ti-pencil" style="font-size:12px"></i> Edit</button><button class="admin-btn edit" onclick="openAdminPreview('${q.id}')" title="Preview how this question looks in-game"><i class="ti ti-eye" style="font-size:12px"></i> Preview</button>`;
+  const editBtn=`<button class="admin-btn edit" onclick="openAdminEdit('${q.id}')"><i class="ti ti-pencil" style="font-size:12px"></i> Edit</button>`+(q.format==='char'?`<button class="admin-btn edit" onclick="window.pixReviewPicture&&pixReviewPicture('${q.id}')" title="Pick a new picture for this character"><i class="ti ti-photo-edit" style="font-size:12px"></i> Change picture</button>`:'')+`<button class="admin-btn edit" onclick="openAdminPreview('${q.id}')" title="Preview how this question looks in-game"><i class="ti ti-eye" style="font-size:12px"></i> Preview</button>`;
   const actionsHtml=editBtn+(isSuspect
     ?`<button class="admin-btn dismiss" onclick="adminClearStats('${q.id}')"><i class="ti ti-circle-check" style="font-size:12px"></i> Looks fine</button>
        <button class="admin-btn dismiss" onclick="adminSendToReview('${q.id}')" title="Send this approved question back to the Submitted review queue"><i class="ti ti-rotate" style="font-size:12px"></i> Send to Review</button>
@@ -1485,7 +1485,7 @@ function buildAdminCard(q){
 
   // Small thumbnail on the left (click for full size) so several cards fit on screen
   const mediaHtml=q.media_url
-    ?`<button type="button" class="admin-q-thumb" title="View full size" data-u="${String(q.media_url).replace(/"/g,'&quot;')}" onclick="window.pixZoom?pixZoom(this.dataset.u):window.open(this.dataset.u,'_blank')"><img src="${q.media_url}" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"></button>`
+    ?`<button type="button" class="admin-q-thumb${q.format==='char'?'':' free'}" title="View full size" data-u="${String(q.media_url).replace(/"/g,'&quot;')}" onclick="window.pixZoom?pixZoom(this.dataset.u):window.open(this.dataset.u,'_blank')"><img src="${q.media_url}" alt="" loading="lazy" onerror="this.parentElement.style.display='none'"></button>`
     :'';
 
   const diffVal=q.difficulty||'normal';

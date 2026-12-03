@@ -355,6 +355,25 @@ function quickPicture(card){
     toast('Picture changed for '+esc(c.name)+'.',{undo:async()=>{const {error:e}=await sb.from('questions').update({media_url:c.url||null}).eq('id',c.id);if(e)throw new Error(e.message);show(c.url);}});
   }});
 }
+// "Change picture" on a character card in Review / Questions: same picker, saves straight away with a backup and undo.
+window.pixReviewPicture=function(id){
+  const card=$('adminCard_'+id);if(!card)return;
+  let q={};try{q=JSON.parse(card.dataset.q||'{}');}catch(e){}
+  const old=q.media_url||'';
+  const show=src=>{q.media_url=src||null;card.dataset.q=JSON.stringify(q);
+    let t=card.querySelector('.admin-q-thumb');
+    if(src){if(!t){const body=card.querySelector('.admin-q-body');if(body){body.insertAdjacentHTML('afterbegin','<button type="button" class="admin-q-thumb" title="View full size" onclick="pixZoom(this.dataset.u)"><img alt=""></button>');t=body.firstElementChild;}}
+      if(t){t.dataset.u=src;t.style.display='';const img=t.querySelector('img');if(img)img.src=src;}}
+    else if(t)t.style.display='none';};
+  picker({name:q.answer||'',topic:q.topic_value||'',currentUrl:old,onPick:async u=>{
+    await gate();
+    await backup([id],'char-picture-swap-'+today());
+    const {error}=await sb.from('questions').update({media_url:u}).eq('id',id);if(error)throw new Error(error.message);
+    logAct('CHANGED PICTURE',(q.answer||'')+' ('+(q.topic_value||'')+')',null);
+    show(u);
+    toast('Picture changed for '+esc(q.answer||'this character')+'.',{undo:async()=>{const {error:e}=await sb.from('questions').update({media_url:old||null}).eq('id',id);if(e)throw new Error(e.message);show(old);}});
+  }});
+};
 document.addEventListener('contextmenu',e=>{
   const card=e.target.closest&&e.target.closest('#adminCharLib [id^="charlib-card-"]');
   if(!card)return;

@@ -879,3 +879,6 @@ body:has(#page-admin.active) #mainNav{display:none!important}
 #admLegacy .slide-in{animation-duration:.18s!important}
 #admLegacy .char-lib-no-img{position:relative;z-index:1;background:#1f2657}
 #charEditModal .ghost-btn,#adminEditModal .ghost-btn,#addTopicModal .ghost-btn{border:0!important;border-radius:99px!important;background:#ffffff0f!important;color:#EEEFF6!important;font:900 13px 'Nunito',sans-serif!important;padding:0 20px!important;box-shadow:none!important}
+/* Picture questions keep their own shape in Review (only character pictures are 2:3) */
+#admLegacy .admin-q-thumb.free{flex:0 0 auto;width:auto;height:auto;max-width:170px;display:flex;align-items:center;justify-content:center}
+#admLegacy .admin-q-thumb.free img{width:auto;height:auto;max-width:170px;max-height:120px;object-fit:contain}
