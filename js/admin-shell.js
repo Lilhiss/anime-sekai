@@ -8,7 +8,18 @@ const num=id=>parseInt(($(id)?.textContent||'').replace(/\D/g,''))||0;
 const PAL=['#96C7FF','#b8a9ff','#f9a8d4','#5eead4','#fcd34d','#fdba74','#86efac','#fca5a5','#a5f3fc','#c4b5fd'];
 const col=s=>{let h=0;for(const c of String(s||''))h=(h*31+c.charCodeAt(0))|0;return PAL[Math.abs(h)%PAL.length];};
 const ago=d=>{if(!d)return '—';const s=(Date.now()-new Date(d))/1000;if(s<60)return 'just now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';if(s<86400*30)return Math.floor(s/86400)+'d';return new Date(d).toLocaleDateString(undefined,{month:'short',year:'numeric'});};
-const avHTML=(name,url,cls)=>'<span class="'+(cls||'adm-av')+'" style="background:'+col(name)+'">'+(url&&!/^preset:/.test(url)?'<img src="'+esc(url)+'" alt="" style="width:100%;height:100%;object-fit:cover">':esc((name||'?')[0].toUpperCase()))+'</span>';
+// Uploaded pictures and preset pictures (preset:<id>, drawn from PFP_PRESETS like the game does); letter otherwise.
+const avHTML=(name,url,cls)=>{
+  const letter=esc((name||'?')[0].toUpperCase());
+  if(url&&/^preset:/.test(url)){
+    const p=typeof PFP_PRESETS!=='undefined'?PFP_PRESETS.find(q=>q.id===url.slice(7)):null;
+    if(p&&p.src)return '<span class="'+(cls||'adm-av')+'" style="background:'+(p.bg||col(name))+'"><img src="'+esc(p.src)+'" alt="" style="width:100%;height:100%;object-fit:contain" onerror="this.replaceWith(\''+letter+'\')"></span>';
+    return '<span class="'+(cls||'adm-av')+'" style="background:'+(p&&p.bg||col(name))+'">'+letter+'</span>';
+  }
+  return '<span class="'+(cls||'adm-av')+'" style="background:'+col(name)+'">'+(url?'<img src="'+esc(url)+'" alt="" style="width:100%;height:100%;object-fit:cover">':letter)+'</span>';
+};
+// Your own actions in the logs: "TheWind (You)"
+const youName=()=>((typeof currentUser!=='undefined'&&currentUser)?currentUser+' (You)':'You');
 const modeName=m=>(typeof lobbyModeLabel==='function'?lobbyModeLabel(m):m||'').replace(/\s*\p{Extended_Pictographic}/gu,'');
 const setupMsg='<div class="adm-setup">This part needs the admin tables. Run <code>supabase/admin-setup.sql</code> in the Supabase SQL editor, then refresh.</div>';
 
@@ -205,7 +216,7 @@ async function homeActivity(){
   const el=$('admHomeAct');
   try{
     const R=await fetchAudit(6);
-    el.innerHTML=R.length?R.map(r=>{const [c,ic]=vc(r.action);return '<div class="adm-act"><i class="ti '+ic+'" style="color:'+c+'"></i><span><b>'+esc(r.actor===currentUserId?'You':r.actor_name||'Admin')+'</b> '+esc(r.action.toLowerCase())+' '+esc(r.target||'')+'</span><em>'+ago(r.at)+'</em></div>';}).join(''):'<div class="adm-empty">Nothing yet. Actions you take here will show up.</div>';
+    el.innerHTML=R.length?R.map(r=>{const [c,ic]=vc(r.action);return '<div class="adm-act"><i class="ti '+ic+'" style="color:'+c+'"></i><span><b>'+esc(r.actor===currentUserId?youName():r.actor_name||'Admin')+'</b> '+esc(r.action.toLowerCase())+' '+esc(r.target||'')+'</span><em>'+ago(r.at)+'</em></div>';}).join(''):'<div class="adm-empty">Nothing yet. Actions you take here will show up.</div>';
   }catch(e){el.innerHTML=setupMsg;}
 }
 
@@ -293,7 +304,7 @@ async function loadAudit(){
   R.forEach(r=>{
     const d=new Date(r.at),k=d.toDateString();
     if(k!==day){day=k;const t=new Date().toDateString(),y=new Date(Date.now()-86400000).toDateString();h+='<div class="adm-day">'+(k===t?'TODAY':k===y?'YESTERDAY':d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'}).toUpperCase())+'</div>';}
-    const [c]=vc(r.action),who=r.actor===currentUserId?'You':r.actor_name||'Admin';
+    const [c]=vc(r.action),who=r.actor===currentUserId?youName():r.actor_name||'Admin';
     h+='<div class="adm-tr" style="'+G+'"><span style="color:#a3abdf;font:700 12px ui-monospace,Menlo,monospace">'+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})+'</span><div class="nm">'+avHTML(who)+'<span>'+esc(who)+'</span></div><span class="adm-verb" style="background:'+c+'1f;color:'+c+'">'+esc(r.action)+'</span><span style="color:#d6dbf5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(r.target||'')+(r.details?' <span style="color:#a3abdf">· '+esc(r.details)+'</span>':'')+'</span>'+(r.undone_at?'<span style="justify-self:end;font:800 11px Nunito,sans-serif;color:#a3abdf">undone</span>':r.undo?'<button class="adm-link" style="justify-self:end;margin:0;font-weight:900;letter-spacing:.06em" onclick="admUndo('+r.id+')">UNDO</button>':'<span></span>')+'</div>';
   });
   el.innerHTML=h;
