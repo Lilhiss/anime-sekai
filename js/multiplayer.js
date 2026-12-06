@@ -604,7 +604,7 @@ function rtSubscribe(lobbyId){
     if(payload.maxPlayers!=null)lobbyMaxPlayers=payload.maxPlayers;
     if(payload.lateJoin!=null)lobbyLateJoin=payload.lateJoin;
     if(payload.autoAdvance!=null)lobbyAutoAdvance=payload.autoAdvance;
-    if(payload.hideSpoilers!=null)lobbyHideSpoilers=!!payload.hideSpoilers;
+    if(payload.hideSpoilers!=null){lobbyHideSpoilers=!!payload.hideSpoilers;if(typeof gsRefreshCounts==='function')gsRefreshCounts();}
     lives=payload.mode==='survival'?selectedLives:payload.mode==='potato'?hpLives:3;
     document.getElementById('mpHudLabel').textContent=fmtLabels[selectedFormat]+' · '+lobbyModeLabel(selectedMode);
     document.getElementById('mpQBadge').textContent=fmtLabels[selectedFormat]+' · '+lobbyModeLabel(selectedMode);
@@ -1058,7 +1058,7 @@ function rtSubscribe(lobbyId){
       const btn=document.getElementById('gsShowTypingToggle');
       if(btn){btn.classList.toggle('on',lobbyShowTyping);btn.setAttribute('aria-pressed',lobbyShowTyping);}
     }
-    if(payload.hideSpoilers!=null)lobbyHideSpoilers=!!payload.hideSpoilers;
+    if(payload.hideSpoilers!=null){lobbyHideSpoilers=!!payload.hideSpoilers;if(typeof gsRefreshCounts==='function')gsRefreshCounts();}
     if(payload.topicParts&&typeof payload.topicParts==='object')lobbyTopicParts={...payload.topicParts};
     if(typeof gsSyncUI==='function')gsSyncUI();
     const label=document.getElementById('lobbySettingsLabel');

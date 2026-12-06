@@ -818,7 +818,7 @@ function applyLobbySettings(s){
   if(typeof s.lateJoin==='boolean')lobbyLateJoin=s.lateJoin;
   if(typeof s.autoAdvance==='boolean')lobbyAutoAdvance=s.autoAdvance;
   if(typeof s.locked==='boolean')window.lobbyLocked=s.locked;
-  lobbyHideSpoilers=s.hideSpoilers===true;
+  lobbyHideSpoilers=s.hideSpoilers===true;if(typeof gsRefreshCounts==='function')gsRefreshCounts();
   lobbyTopicParts=(s.topicParts&&typeof s.topicParts==='object'&&!Array.isArray(s.topicParts))?{...s.topicParts}:{};
 }
 function broadcastLobbySettings(changing){
@@ -1216,7 +1216,7 @@ function gsRenderSettings(){
     gsStep('Lobby size','Including you',lobbyMaxPlayers,'max','gsNudgeMax',2,12),
     gsTog('Question voiding','Players can void a bad question by majority',voidingEnabled,'gsToggleVoiding'),
     gsTog('Show answer attempts','Reveal what others typed after the answer',lobbyShowTyping,'gsToggleShowTyping'),
-    gsTog('Hide spoilers<button class="st-info" onclick="openSpoilerInfo()" aria-label="What counts as a spoiler?" title="What counts as a spoiler?"><i class="ti ti-info-circle"></i></button>','Skip questions that reveal twists, fates or hidden identities',lobbyHideSpoilers,'gsToggleHideSpoilers')
+    gsTog('Hide spoilers<span class="st-info" data-sp-tip tabindex="0" aria-label="What counts as a spoiler?" aria-describedby="spTip"><i class="ti ti-info-circle"></i></span>','Skip questions that reveal twists, fates or hidden identities',lobbyHideSpoilers,'gsToggleHideSpoilers')
   );
   grid.innerHTML=rows.map((r,i)=>r.replace('<div class="st-row">','<div class="st-row"><span class="st-n">0'+(i+1)+'</span>')).join('');
   gsRenderEstimate();
@@ -1241,7 +1241,12 @@ function gsNudgeTime(d){raceTimeLimit=Math.max(5,Math.min(60,raceTimeLimit+d*5))
 function gsNudgeQuestions(d){selectedQuestionLimit=Math.max(5,Math.min(50,selectedQuestionLimit+d*5));gsAfterChange();}
 function gsNudgeMax(d){lobbyMaxPlayers=Math.max(2,Math.min(12,lobbyMaxPlayers+d));gsAfterChange();}
 function gsToggleLateJoin(){lobbyLateJoin=!lobbyLateJoin;gsAfterChange();}
-function gsToggleHideSpoilers(){lobbyHideSpoilers=!lobbyHideSpoilers;prefetchedQuestion=null;gsAfterChange();}
+function gsToggleHideSpoilers(){lobbyHideSpoilers=!lobbyHideSpoilers;prefetchedQuestion=null;gsAfterChange();gsRefreshCounts();}
+// Counts in the lobby follow its Hide spoilers setting (see defSpoilerCounts)
+function gsRefreshCounts(){
+  if(typeof gsRenderTopicList==='function'&&document.getElementById('gsTopicList'))gsRenderTopicList();
+  if(typeof gsRenderPicked==='function'&&document.getElementById('gsPickedLabel'))gsRenderPicked();
+}
 function gsResetDefaults(){
   lobbyPointsPerCorrect=GS_DEF.points;raceTimeLimit=GS_DEF.time;selectedQuestionLimit=GS_DEF.questions;
   lobbyMaxPlayers=GS_DEF.max;lobbyLateJoin=GS_DEF.late;voidingEnabled=GS_DEF.voiding;

@@ -154,13 +154,14 @@ async function loadTopicsFromSupabase(){
       return;
     }
     // Build count map from questions
-    const countMap={};
+    const countMap={}, spMap={};
     if(questionsRes.ok){
       const qData=await questionsRes.json();
       (qData||[]).forEach(row=>{
         if(!row.topic_value)return;
-        if(!countMap[row.topic_value])countMap[row.topic_value]={};
+        if(!countMap[row.topic_value]){countMap[row.topic_value]={};spMap[row.topic_value]={};}
         countMap[row.topic_value][row.format]=(countMap[row.topic_value][row.format]||0)+Number(row.n||0);
+        spMap[row.topic_value][row.format]=(spMap[row.topic_value][row.format]||0)+Number(row.sp||0);
       });
     }
     const animeSet=new Map();
@@ -168,7 +169,9 @@ async function loadTopicsFromSupabase(){
       if(row.type!=='anime')return;
       const name=row.name;
       const key=name.toLowerCase().replace(/[^a-z0-9]+/g,'-');
-      animeSet.set(key,{key,emoji:'',name,type:'anime',counts:countMap[name]||{},posters:posterList(row),genres:Array.isArray(row.genres)?row.genres:[]});
+      const t={key,emoji:'',name,type:'anime',posters:posterList(row),genres:Array.isArray(row.genres)?row.genres:[]};
+      defSpoilerCounts(t,countMap[name]||{},spMap[name]||{});
+      animeSet.set(key,t);
     });
     animeTopics=[...animeSet.values()].sort((a,b)=>a.name.localeCompare(b.name));
     renderTopicList();
@@ -179,6 +182,11 @@ async function loadTopicsFromSupabase(){
 }
 
 function getTopicList(){return animeTopics;}
+// t.counts follows Hide spoilers: with it on, every count on screen leaves out spoiler-flagged questions
+function defSpoilerCounts(t,all,sp){
+  const safe={};for(const k in all)safe[k]=Math.max(0,(all[k]||0)-(sp[k]||0));
+  Object.defineProperty(t,'counts',{get(){return spoilersHidden()?safe:all;},enumerable:true,configurable:true});
+}
 function cntFmtFor(fmt){return fmt==='char-mc'?'char':fmt;}
 
 function renderTopicList(filter=''){
@@ -852,13 +860,29 @@ function suToggleSpoilers(){
   soloHideSpoilers=!soloHideSpoilers;
   try{localStorage.setItem('as_hide_spoilers',soloHideSpoilers?'1':'0');}catch(e){}
   suSyncSpoilers();
+  if(typeof suSync==='function')suSync(); // counts on the setup screen follow the switch
   prefetchedQuestion=null;
   if(currentUserId&&!isGuest&&!SUPABASE_URL.includes('YOUR_PROJECT'))sb.from('profiles').update({hide_spoilers:soloHideSpoilers}).eq('id',currentUserId).then(()=>{},()=>{});
 }
 suSyncSpoilers();
-// What counts as a spoiler (the ⓘ next to both Hide spoilers switches)
-function openSpoilerInfo(){document.getElementById('spoilerInfoModal').classList.add('open');}
-function closeSpoilerInfo(){document.getElementById('spoilerInfoModal').classList.remove('open');}
+// What counts as a spoiler: hovering or focusing the ⓘ next to either Hide spoilers switch shows #spTip.
+// One fixed box for both, so lobby panels with overflow can't clip it.
+(function(){
+  const show=el=>{
+    const tip=document.getElementById('spTip');if(!tip)return;
+    tip.classList.add('on');
+    const r=el.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight;
+    const x=Math.min(Math.max(8,r.left+r.width/2-w/2),innerWidth-w-8);
+    const y=r.top-h-10>=8?r.top-h-10:r.bottom+10;
+    tip.style.left=x+'px';tip.style.top=y+'px';
+  };
+  const hide=()=>{const tip=document.getElementById('spTip');if(tip)tip.classList.remove('on');};
+  const on=e=>{const el=e.target.closest&&e.target.closest('[data-sp-tip]');if(el)show(el);};
+  const off=e=>{const el=e.target.closest&&e.target.closest('[data-sp-tip]');if(el&&!el.contains(e.relatedTarget))hide();};
+  document.addEventListener('mouseover',on);document.addEventListener('mouseout',off);
+  document.addEventListener('focusin',on);document.addEventListener('focusout',off);
+  document.addEventListener('scroll',hide,true);
+})();
 // One-time choice card before a player's first solo game or first hosted lobby. Shown once per
 // browser; skipped for solo when the player already turned Hide spoilers on themselves.
 const SPOILER_SEEN_KEY='as_spoiler_choice_seen';
@@ -893,7 +917,13 @@ async function loadTopicParts(){
     const rows=await r.json();
     if(!Array.isArray(rows))return;
     const m={};
-    rows.forEach(p=>{(m[p.topic_value]=m[p.topic_value]||[]).push({id:p.id,name:p.name,n:Number(p.n)||0,mc:Number(p.n_mc)||0,type:Number(p.n_type)||0,char:Number(p.n_char)||0});});
+    rows.forEach(p=>{
+      const all={n:Number(p.n)||0,mc:Number(p.n_mc)||0,type:Number(p.n_type)||0,char:Number(p.n_char)||0};
+      const sp={n:Number(p.sp_n)||0,mc:Number(p.sp_mc)||0,type:Number(p.sp_type)||0,char:Number(p.sp_char)||0};
+      const part={id:p.id,name:p.name};
+      for(const k in all)Object.defineProperty(part,k,{get(){return spoilersHidden()?Math.max(0,all[k]-sp[k]):all[k];},enumerable:true});
+      (m[p.topic_value]=m[p.topic_value]||[]).push(part);
+    });
     topicPartsByName=m;
     if(typeof suFootSync==='function')suFootSync();
     if(typeof gsRenderPicked==='function'&&document.getElementById('gsPickedLabel'))gsRenderPicked();
