@@ -856,6 +856,29 @@ function suToggleSpoilers(){
   if(currentUserId&&!isGuest&&!SUPABASE_URL.includes('YOUR_PROJECT'))sb.from('profiles').update({hide_spoilers:soloHideSpoilers}).eq('id',currentUserId).then(()=>{},()=>{});
 }
 suSyncSpoilers();
+// What counts as a spoiler (the ⓘ next to both Hide spoilers switches)
+function openSpoilerInfo(){document.getElementById('spoilerInfoModal').classList.add('open');}
+function closeSpoilerInfo(){document.getElementById('spoilerInfoModal').classList.remove('open');}
+// One-time choice card before a player's first solo game or first hosted lobby. Shown once per
+// browser; skipped for solo when the player already turned Hide spoilers on themselves.
+const SPOILER_SEEN_KEY='as_spoiler_choice_seen';
+let _spoilerChoiceCtx=null;
+function spoilerChoicePending(ctx){
+  try{
+    if(localStorage.getItem(SPOILER_SEEN_KEY)==='1')return false;
+    if(ctx==='solo'&&soloHideSpoilers){localStorage.setItem(SPOILER_SEEN_KEY,'1');return false;}
+    return true;
+  }catch(e){return false;}
+}
+function openSpoilerChoice(ctx,then){_spoilerChoiceCtx={ctx,then};document.getElementById('spoilerChoiceModal').classList.add('open');}
+function pickSpoilerChoice(hide){
+  try{localStorage.setItem(SPOILER_SEEN_KEY,'1');}catch(e){}
+  document.getElementById('spoilerChoiceModal').classList.remove('open');
+  const c=_spoilerChoiceCtx;_spoilerChoiceCtx=null;
+  if(c&&c.ctx==='lobby'){if(lobbyHideSpoilers!==hide&&typeof gsToggleHideSpoilers==='function')gsToggleHideSpoilers();}
+  else if(soloHideSpoilers!==hide)suToggleSpoilers();
+  if(c&&c.then)c.then();
+}
 
 // Parts (Naruto Part 1 / Shippuden, JoJo parts…). Picks are kept per topic name, apart from the
 // topic objects, since those get rebuilt in many places; no entry means "All parts". Parts only

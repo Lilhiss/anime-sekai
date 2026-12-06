@@ -1728,7 +1728,7 @@ function lzRenderChars(reroll){
           <div class="su-tagrow">
             <button class="su-addtopic" id="suAddTopic" onclick="suOpenPicker()"><i class="ti ti-plus" style="font-size:22px"></i><span id="suAddTopicL">CHOOSE TOPICS</span></button>
             <div class="su-chipwrap"><span id="suChips" style="display:contents"></span><span class="su-chipempty">No anime picked yet</span></div>
-            <button class="su-spoil" id="suSpoil" onclick="suToggleSpoilers()" aria-pressed="false" title="Skip questions that reveal twists, fates or hidden identities"><span class="su-spoil-sw"></span>HIDE SPOILERS</button>
+            <button class="su-spoil" id="suSpoil" onclick="suToggleSpoilers()" aria-pressed="false" title="Skip questions that reveal twists, fates or hidden identities"><span class="su-spoil-sw"></span>HIDE SPOILERS</button><button class="su-spoil-info" onclick="openSpoilerInfo()" aria-label="What counts as a spoiler?" title="What counts as a spoiler?"><i class="ti ti-info-circle"></i></button>
           </div>
           <div class="pt-wrap" id="suParts"></div>
           <div class="su-note" id="suNote"></div>
@@ -3480,6 +3480,36 @@ new MutationObserver(sync).observe(chips,{childList:true});sync();})();
         If a question seems wrong, players can flag it. Enough flags and the round gets skipped with no points lost.
       </div>
       <button class="action-btn primary" onclick="closeVoidingInfoModal()">Got it!</button>
+    </div>
+  </div>
+
+  <!-- SPOILER INFO MODAL (the ⓘ next to both Hide spoilers switches) -->
+  <div class="kicked-modal-overlay" id="spoilerInfoModal" onclick="if(event.target===this)closeSpoilerInfo()">
+    <div style="background:var(--bg2);border-radius:20px;padding:28px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:16px;text-align:left">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div style="font-family:'Lilita One',cursive;font-size:18px;color:var(--text);display:flex;align-items:center;gap:8px"><i class="ti ti-alert-triangle" style="font-size:18px;color:var(--accent)"></i> What counts as a spoiler?</div>
+        <button onclick="closeSpoilerInfo()" aria-label="Close" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:20px;padding:0;display:flex;align-items:center"><i class="ti ti-x"></i></button>
+      </div>
+      <div style="font-size:13px;color:var(--muted);line-height:1.7;display:flex;flex-direction:column;gap:10px">
+        <p style="margin:0">A question is marked <b style="color:var(--text)">⚠ Spoiler</b> if it would spoil the show for someone halfway through: deaths, twists, secret identities or late-story powers. The answer choices count too.</p>
+        <p style="margin:0">For shows that are still airing, questions only cover what the anime has shown so far. There are no manga spoilers.</p>
+        <p style="margin:0"><b style="color:var(--text)">Hide spoilers</b> skips every marked question.</p>
+      </div>
+      <button class="action-btn primary" onclick="closeSpoilerInfo()">Got it!</button>
+    </div>
+  </div>
+
+  <!-- SPOILER CHOICE CARD: shown once, before a player's first solo game or first hosted lobby -->
+  <div class="kicked-modal-overlay" id="spoilerChoiceModal">
+    <div class="kicked-modal">
+      <div class="kicked-modal-icon">⚠️</div>
+      <div class="kicked-modal-title">Spoilers are on</div>
+      <div class="kicked-modal-sub">Some questions reveal deaths, twists and late-story events. Shows still airing only go as far as the anime has.</div>
+      <div style="display:flex;gap:10px;margin-top:4px">
+        <button class="action-btn primary" style="flex:1" onclick="pickSpoilerChoice(false)">Keep them on</button>
+        <button class="action-btn" style="flex:1" onclick="pickSpoilerChoice(true)">Hide spoilers</button>
+      </div>
+      <div style="font-size:11px;color:var(--muted)">You can change this any time with the Hide spoilers switch.</div>
     </div>
   </div>
 

@@ -76,6 +76,7 @@ async function createLobby(){
   isHost=true;
   goStep('lobby-room');
   rtCreateLobby();
+  if(spoilerChoicePending('lobby'))openSpoilerChoice('lobby');
 }
 async function joinLobby(){
   const code=normalizeLobbyCode(document.getElementById('lobbyCodeInput').value);
@@ -1215,7 +1216,7 @@ function gsRenderSettings(){
     gsStep('Lobby size','Including you',lobbyMaxPlayers,'max','gsNudgeMax',2,12),
     gsTog('Question voiding','Players can void a bad question by majority',voidingEnabled,'gsToggleVoiding'),
     gsTog('Show answer attempts','Reveal what others typed after the answer',lobbyShowTyping,'gsToggleShowTyping'),
-    gsTog('Hide spoilers','Skip questions that reveal twists, fates or hidden identities',lobbyHideSpoilers,'gsToggleHideSpoilers')
+    gsTog('Hide spoilers<button class="st-info" onclick="openSpoilerInfo()" aria-label="What counts as a spoiler?" title="What counts as a spoiler?"><i class="ti ti-info-circle"></i></button>','Skip questions that reveal twists, fates or hidden identities',lobbyHideSpoilers,'gsToggleHideSpoilers')
   );
   grid.innerHTML=rows.map((r,i)=>r.replace('<div class="st-row">','<div class="st-row"><span class="st-n">0'+(i+1)+'</span>')).join('');
   gsRenderEstimate();

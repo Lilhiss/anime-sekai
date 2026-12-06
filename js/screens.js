@@ -1105,6 +1105,7 @@ function suExit(){
 }
 function suStart(){
   if(document.getElementById('suStart').disabled)return;
+  if(spoilerChoicePending('solo')){openSpoilerChoice('solo',suStart);return;}
   const m=suMode().id;
   suSaveLastTopics();
   pendingMode=m;pendingLobbyAfterTimeLimit=false;
