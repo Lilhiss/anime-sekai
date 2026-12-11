@@ -268,22 +268,22 @@ function resolveTypeField(correct,canonical,typed){
   if(!field)return;
   field.classList.add(correct?'correct':'wrong');
   const pts=(typeof lastPtsEarned!=='undefined'&&lastPtsEarned)||0;
-  // A typed alt answer shows as itself; a miss lists the alt answers next to the main one
+  // Every correct answer is listed, the one the player typed first (owner 2026-12-10)
   const qd=typeof currentQData!=='undefined'?currentQData:null;
-  if(correct&&qd&&qd._match&&qd._match.alt)canonical=qd._match.text;
-  const alts=(!correct&&qd&&!qd.options&&Array.isArray(qd.alt_answers))?qd.alt_answers.map(e=>typeof e==='string'?e:e&&e.text).filter(Boolean):[];
+  const all=allCorrectAnswers(canonical,qd,correct&&qd?qd._match:null);
+  const matched=all[0];
+  const shown=joinAnswers(all);
   field.innerHTML=correct
     ? '<i class="ti ti-check" style="font-size:28px;color:#4ade80"></i>'
-      +'<div style="flex:1;min-width:0;text-align:left"><div class="type-canon">'+canonical+'</div>'
-      +(typed&&typed.toLowerCase()!==String(canonical).toLowerCase()?'<div class="type-typed">you typed <b>"'+typed+'"</b></div>':'')+'</div>'
+      +'<div style="flex:1;min-width:0;text-align:left"><div class="type-canon">'+shown+'</div>'
+      +(typed&&typed.toLowerCase()!==String(matched).toLowerCase()?'<div class="type-typed">you typed <b>"'+typed+'"</b></div>':'')+'</div>'
       +(pts?'<div class="type-points">+'+pts+'</div>':'')
     : '<i class="ti ti-x" style="font-size:28px;color:#f87171"></i>'
       +'<div style="flex:1;min-width:0;text-align:left"><div class="type-miss">'+(typed&&typed!=='(timed out)'?typed:'no answer')+'</div></div>';
   const second=document.getElementById('typeSecond');
   if(second){
     second.innerHTML=correct?'':'<span class="type-second-label">THE ANSWER</span>'
-      +'<div class="type-reveal"><span class="type-reveal-a">'+canonical+'</span>'
-      +(alts.length?'<span class="type-reveal-or">also correct: '+alts.join(', ')+'</span>':'')+'</div>';
+      +'<div class="type-reveal"><span class="type-reveal-a">'+shown+'</span></div>';
   }
   const submit=document.getElementById('typeSubmitBtn');
   if(submit){submit.innerHTML='NEXT <i class="ti ti-chevron-right" style="font-size:18px"></i>';submit.onclick=()=>nextQuestion();submit.disabled=false;}

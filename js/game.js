@@ -1167,13 +1167,17 @@ function setWrongHint(hint,nudge){
   hint.style.color=nudge?'#fbbf24':hint.dataset.defaultColor;
   hint.style.display='block';
 }
-// Answer block for the revealed question card. A player who typed an alt answer sees it
-// first with the main answer under "Also correct"; anyone else sees the main answer plus every alt.
-function answerRevealHTML(correctAns,qData,match){
+// Every correct answer of a typed question with alt answers, the one the player typed first
+// (owner 2026-12-10: show them all, joined with commas and "and").
+function allCorrectAnswers(correctAns,qData,match){
   const alts=(!qData||qData.options||!Array.isArray(qData.alt_answers))?[]:qData.alt_answers.map(e=>typeof e==='string'?e:e&&e.text).filter(Boolean);
-  if(match&&match.alt)return`<div class="q-answer-reveal">${match.text}</div><div class="q-answer-also">Also correct: ${correctAns}</div>`;
-  const also=match?'':(alts.length?`<div class="q-answer-also">Also correct: ${alts.join(', ')}</div>`:'');
-  return`<div class="q-answer-reveal">${correctAns}</div>${also}`;
+  const first=match&&match.text?match.text:correctAns;
+  return [first,...[correctAns,...alts].filter((a,i,arr)=>a&&a!==first&&arr.indexOf(a)===i)];
+}
+function joinAnswers(list){return list.length<2?(list[0]||''):list.slice(0,-1).join(', ')+' and '+list[list.length-1];}
+// Answer block for the revealed question card: all correct answers on one line.
+function answerRevealHTML(correctAns,qData,match){
+  return`<div class="q-answer-reveal">${joinAnswers(allCorrectAnswers(correctAns,qData,match))}</div>`;
 }
 async function loadQuestion(){
   answered=false;
