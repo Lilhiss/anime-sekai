@@ -1179,24 +1179,45 @@ function joinAnswers(list){return list.length<2?(list[0]||''):list.slice(0,-1).j
 function answerRevealHTML(correctAns,qData,match){
   return`<div class="q-answer-reveal">${joinAnswers(allCorrectAnswers(correctAns,qData,match))}</div>`;
 }
+// The run whose next question is being got ready; NEXT is ignored meanwhile (the answered
+// card is still on screen, so a second click would otherwise skip a question).
+let soloLoadingNext=null;
 async function loadQuestion(){
-  answered=false;
   clearInterval(soloAutoNextInterval);soloAutoNextPaused=false;
-  document.getElementById('qCardFeedback').style.display='none';
-  document.getElementById('answersGrid').innerHTML='';
-  document.getElementById('questionText').style.display='none';
-  document.getElementById('qLoading').style.display='flex';
-  const _iw=document.getElementById('qImageWrap');const _ie=document.getElementById('qImage');
-  if(_iw){_iw.style.display='none';}if(_ie){_ie.onload=null;_ie.onerror=null;_ie.src='';}
-  const qCard=document.querySelector('#page-quiz .q-card');
-  if(qCard){qCard.classList.remove('type-mode','shake','answered');}
-  renderHUD();
   const run=soloRunId;
+  soloLoadingNext=run;
+  // Owner 2026-12-17: no spinner unless there is a real wait. The answered card stays up
+  // while the next question and its picture get ready, then the new one swaps straight in.
+  // Only a wait past 0.6 s clears the card and shows "Generating question" (at once — the
+  // card has already been sitting there). The first question of a run clears right away.
+  let cleared=false;
+  const clearCard=now=>{
+    if(cleared)return;cleared=true;
+    answered=false;
+    document.getElementById('qCardFeedback').style.display='none';
+    document.getElementById('answersGrid').innerHTML='';
+    document.getElementById('questionText').style.display='none';
+    const ld=document.getElementById('qLoading');ld.classList.toggle('q-loading-now',!!now);ld.style.display='flex';
+    const _iw=document.getElementById('qImageWrap');const _ie=document.getElementById('qImage');
+    if(_iw){_iw.style.display='none';}if(_ie){_ie.onload=null;_ie.onerror=null;_ie.src='';}
+    const qCard=document.querySelector('#page-quiz .q-card');
+    if(qCard){qCard.classList.remove('type-mode','shake','answered');}
+    renderHUD();
+  };
+  const stillHere=()=>run===soloRunId&&document.getElementById('page-quiz')?.classList.contains('active');
+  const done=()=>{if(soloLoadingNext===run)soloLoadingNext=null;};
+  if(qIndex===0)clearCard(false);
+  const slow=setTimeout(()=>{if(stillHere())clearCard(true);},600);
   // A prefetch still on its way is waited for, not fetched twice (the server would deal two)
   const qData=prefetchedQuestion||await(soloPrefetchP||fetchQuestion());
   // Bail if the player navigated away from the solo quiz page, or started a new run, while this was loading
-  if(run!==soloRunId||!document.getElementById('page-quiz')?.classList.contains('active'))return;
-  prefetchedQuestion=null;currentQData=qData;
+  if(!stillHere()){clearTimeout(slow);done();return;}
+  prefetchedQuestion=null;
+  await pictureReady(qData&&qData.media_url,5000);
+  clearTimeout(slow);
+  if(!stillHere()){done();return;}
+  clearCard(false);done();
+  currentQData=qData;
   showQuestion(qData);
   // A prefetch that lands after a new run started belongs to the old run's format/topic — drop it
   const p=soloPrefetchP=fetchQuestion();
@@ -1533,7 +1554,7 @@ function showFeedback(correct,correctAns,userAns,override){
 function nextQuestion(){
   // Only advance from an answered question on the live quiz page — a double-click on NEXT
   // (or NEXT racing the auto-advance) would otherwise skip a question or end the quiz twice
-  if(!answered||!document.getElementById('page-quiz')?.classList.contains('active'))return;
+  if(!answered||soloLoadingNext!==null||!document.getElementById('page-quiz')?.classList.contains('active'))return;
   clearInterval(soloAutoNextInterval);
   qIndex++;
   if(selectedMode==='survival'&&lives<=0){endQuiz();return}

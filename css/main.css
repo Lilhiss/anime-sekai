@@ -615,6 +615,12 @@ body:not(.qzg-visible) .qzg-switch{display:none}
 .quiz-stage .q-answer-reveal{font-size:clamp(32px,4.2vw,48px);line-height:1.2}
 .quiz-stage .q-answer-also{font-size:clamp(15px,1.4vw,19px);margin-top:6px}
 .q-loading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;width:100%;padding:0}
+/* The spinner only shows for a real wait: it stays invisible for its first half second
+   each time it's put up, so a question that's ready (or a cached picture) never flashes
+   it. .q-loading-now skips that when the code has already waited (solo, see loadQuestion). */
+.q-loading{animation:qLoadingWait .5s step-end both}
+.q-loading.q-loading-now{animation:none}
+@keyframes qLoadingWait{from{visibility:hidden}to{visibility:visible}}
 .quiz-stage .q-loading-text{font-family:'Lilita One',cursive;font-size:22px;color:var(--muted);letter-spacing:.04em;font-weight:400}
 
 /* right player column (multiplayer; markup lands with #page-mp-quiz) */

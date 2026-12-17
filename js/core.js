@@ -105,6 +105,17 @@ function warmQuestionImage(q){
   const img=new Image();img.decoding='async';img.src=q.media_url;
   _warmedImgs.push(img);if(_warmedImgs.length>4)_warmedImgs.shift();
 }
+// Resolves once a picture is downloaded (or failed), or after ms at the latest.
+function pictureReady(url,ms){
+  return new Promise(res=>{
+    if(!url)return res();
+    const img=new Image();
+    const done=()=>{clearTimeout(t);img.onload=img.onerror=null;res();};
+    const t=setTimeout(done,ms);
+    img.onload=done;img.onerror=done;img.src=url;
+    if(img.complete)done();
+  });
+}
 let reportedQuestionIds=new Set(); // tracks IDs flagged in-game or via recap
 // Hot Potato per-player round history — one entry per round, tagged with whichever
 // player was actively holding the potato that round. Kept separate from quizHistory
