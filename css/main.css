@@ -867,6 +867,15 @@ body .quiz-stage.fmt-img .q-panel #qImageWrap,body #mpQuizStage.fmt-img .q-panel
 .quiz-stage.fmt-scene:has(.q-players:not(.hidden)) .answers{grid-template-columns:1fr 1fr}
 .quiz-stage.fmt-scene:has(.q-players:not(.hidden)) .q-text{font-size:30px}
 .quiz-stage.fmt-scene:has(.q-players:not(.hidden)) .ans{flex-direction:row;text-align:left}
+/* §7.1b Bigger still in solo (owner 2026-12-17): the still only gets the height the rest
+   leaves, so the question (and, once answered, the answer) moves into the header row between
+   the question count and the tag, the spacing tightens and the answer field slims down. */
+#page-quiz .quiz-stage.fmt-scene .q-panel{padding-top:16px!important;gap:12px}
+#page-quiz .quiz-stage.fmt-scene .q-text{position:absolute;top:16px;left:clamp(300px,24%,340px);right:clamp(300px,24%,340px);width:auto;height:55px;
+  padding:0;overflow:hidden;align-content:center;text-align:center;font-size:30px;line-height:1.1;white-space:nowrap;text-overflow:ellipsis}
+#page-quiz .quiz-stage.fmt-scene .q-text .q-answer-reveal{font-size:30px;line-height:1.1;overflow:hidden;text-overflow:ellipsis}
+#page-quiz .quiz-stage.fmt-scene .q-text .q-fallback-hint{margin-top:2px;font-size:12px}
+#page-quiz .quiz-stage.fmt-scene .type-field{min-height:64px}
 
 /* §7.2 CHARACTER — question top-left, fixed-size 2:3 crop centred, field beneath.
    aspect-ratio + align-self are load-bearing: height drives the box, ratio derives
