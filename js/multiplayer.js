@@ -2014,7 +2014,7 @@ function mpStartAutoNext(onDone,isLastQuestion){
     // mpRpcAdvanceAndBroadcast calls it live when the countdown ends instead.
     if(!useRpc&&isHost){
       // Hot Potato/char-mc still pick client-side and stay host-only, unchanged.
-      fetchQuestion().then(q=>{prefetchedQuestion=q});
+      fetchQuestion().then(q=>{prefetchedQuestion=q;warmQuestionImage(q);});
     }
   }
   // For Hot Potato/char-mc, onDone only actually does anything on the host's

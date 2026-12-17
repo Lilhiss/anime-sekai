@@ -1200,7 +1200,7 @@ async function loadQuestion(){
   showQuestion(qData);
   // A prefetch that lands after a new run started belongs to the old run's format/topic — drop it
   const p=soloPrefetchP=fetchQuestion();
-  p.then(q=>{if(run===soloRunId&&soloPrefetchP===p){prefetchedQuestion=q;soloPrefetchP=null;}});
+  p.then(q=>{if(run===soloRunId&&soloPrefetchP===p){prefetchedQuestion=q;soloPrefetchP=null;warmQuestionImage(q);}});
 }
 
 // ── SERVER-CHECKED SOLO (2026-12-01) ──────────────────────────

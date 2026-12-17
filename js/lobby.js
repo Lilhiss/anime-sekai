@@ -2567,7 +2567,7 @@ async function mpLoadQuestion(){
     prefetchedQuestion=null;currentQData=qData;
     const offlineFuse=lobbyMode==='potato'?(5+Math.random()*5):null;
     mpShowQuestion(qData,offlineFuse);
-    fetchQuestion().then(q=>{prefetchedQuestion=q});
+    fetchQuestion().then(q=>{prefetchedQuestion=q;warmQuestionImage(q);});
   }
 }
 

@@ -95,6 +95,16 @@ let prefetchedRpcPromise=null;
 // skips awaiting entirely when ready — so relying on `await prefetchedRpcPromise`
 // alone would flash the loading spinner on every question, not just slow ones.
 let prefetchedRpcResult=null;
+// Starts downloading a prefetched question's picture straight away, so when it is
+// shown the <img> finds it in the browser cache and the "Generating question"
+// spinner doesn't sit there while the picture downloads. The last few are kept
+// referenced so the browser doesn't drop a download before it finishes.
+const _warmedImgs=[];
+function warmQuestionImage(q){
+  if(!q||!q.media_url)return;
+  const img=new Image();img.decoding='async';img.src=q.media_url;
+  _warmedImgs.push(img);if(_warmedImgs.length>4)_warmedImgs.shift();
+}
 let reportedQuestionIds=new Set(); // tracks IDs flagged in-game or via recap
 // Hot Potato per-player round history — one entry per round, tagged with whichever
 // player was actively holding the potato that round. Kept separate from quizHistory
