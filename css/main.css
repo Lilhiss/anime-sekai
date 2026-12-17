@@ -559,9 +559,21 @@ body .quiz-stage .q-panel .report-link,body .quiz-stage .q-panel #reportFlagBtn{
 body .quiz-stage .q-panel .report-link:hover{color:#1f2657!important}
 body .quiz-stage .q-panel .sr-points-v{color:#9a5a0c!important}
 body .quiz-stage .q-panel .sr-points-l{color:#5561ae!important}
-body .quiz-stage .q-panel .type-input{background:#fff!important;border:2px solid #1f2657!important;color:#1f2657!important;box-shadow:none!important}
-body .quiz-stage .q-panel .type-input::placeholder{color:#8a90c0}
-body .quiz-stage .q-panel .type-submit{background:#1f2657!important;color:#F6C98E!important;border-color:#1f2657!important}
+/* Typed answer box on the light card (owner 2026-12-17): one white field in the card's chunky
+   navy outline, the input itself borderless inside it (it used to be a second white box inside
+   a navy bar), and a NEXT/SUBMIT button of the same height and outline. */
+body .quiz-stage .q-panel .type-input{background:transparent!important;border:0!important;color:#1f2657!important;box-shadow:none!important}
+body .quiz-stage:not(.fmt-char) .q-panel .type-input{font-size:26px}
+body .quiz-stage .q-panel .type-input::placeholder{color:#8a90c0;font-weight:700}
+body .quiz-stage:not(.fmt-char) .q-panel .type-field{background:#fff;border:3px solid #1f2657;box-shadow:0 5px 0 #1f2657;border-radius:12px;padding:0 20px;transition:border-color .15s,box-shadow .15s}
+body .quiz-stage:not(.fmt-char) .q-panel .type-field:focus-within{border-color:#5561ae;box-shadow:0 5px 0 #5561ae}
+body .quiz-stage:not(.fmt-char) .q-panel .type-field>i{color:#5561ae!important;font-size:22px!important}
+body .quiz-stage:not(.fmt-char) .q-panel .type-field.correct{background:#ecfbf1;border-color:#22a55a;box-shadow:0 5px 0 #22a55a}
+body .quiz-stage:not(.fmt-char) .q-panel .type-field.wrong{background:#fdeeee;border-color:#d94c4c;box-shadow:0 5px 0 #d94c4c}
+body .quiz-stage .q-panel .type-count{color:#8a90c0}
+body .quiz-stage .q-panel .type-submit{background:#1f2657!important;color:#F6C98E!important;border:3px solid #1f2657!important;box-shadow:0 5px 0 #0f1433;border-radius:12px}
+body .quiz-stage:not(.fmt-char) .q-panel .type-submit:hover{transform:translateY(3px);box-shadow:0 2px 0 #0f1433}
+body .quiz-stage:not(.fmt-char) .q-panel .type-kbd{background:#F6C98E22;border-color:#F6C98E66}
 body .quiz-stage .q-panel #qImageWrap{background:#1f26570f}
 .qzg-switch{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;display:flex;gap:4px;align-items:center;background:#161c45;border:2px solid #46519a;border-radius:99px;padding:4px;box-shadow:0 8px 24px #0008}
 .qzg-switch span{color:#c3caf0;padding:0 8px;letter-spacing:.08em;font:800 10px 'Nunito',sans-serif}
@@ -868,14 +880,24 @@ body .quiz-stage.fmt-img .q-panel #qImageWrap,body #mpQuizStage.fmt-img .q-panel
 .quiz-stage.fmt-scene:has(.q-players:not(.hidden)) .q-text{font-size:30px}
 .quiz-stage.fmt-scene:has(.q-players:not(.hidden)) .ans{flex-direction:row;text-align:left}
 /* §7.1b Bigger still in solo (owner 2026-12-17): the still only gets the height the rest
-   leaves, so the question (and, once answered, the answer) moves into the header row between
-   the question count and the tag, the spacing tightens and the answer field slims down. */
+   leaves, so the spacing tightens and the answer field slims down. */
 #page-quiz .quiz-stage.fmt-scene .q-panel{padding-top:16px!important;gap:12px}
-#page-quiz .quiz-stage.fmt-scene .q-text{position:absolute;top:16px;left:clamp(300px,24%,340px);right:clamp(300px,24%,340px);width:auto;height:55px;
-  padding:0;overflow:hidden;align-content:center;text-align:center;font-size:30px;line-height:1.1;white-space:nowrap;text-overflow:ellipsis}
+/* question on its own line under the header row (owner 2026-12-17), kept compact */
+#page-quiz .quiz-stage.fmt-scene .q-text{padding:0 28px;text-align:center;font-size:30px;line-height:1.1}
 #page-quiz .quiz-stage.fmt-scene .q-text .q-answer-reveal{font-size:30px;line-height:1.1;overflow:hidden;text-overflow:ellipsis}
 #page-quiz .quiz-stage.fmt-scene .q-text .q-fallback-hint{margin-top:2px;font-size:12px}
 #page-quiz .quiz-stage.fmt-scene .type-field{min-height:64px}
+/* The frame hugs the still (owner 2026-12-17): no tinted box behind it, and the still is
+   as tall as the space allows with its width from its own shape, centred, so there are no
+   grey bars at its sides. contain still guards a still that's wider than the space. */
+body #page-quiz .quiz-stage.fmt-scene .q-panel #qImageWrap{background:transparent}
+#page-quiz .quiz-stage.fmt-scene #qImage{inset:0;margin:auto;width:auto;height:100%;max-width:100%;object-fit:contain;border-radius:8px}
+/* No empty strip held open under the field (it made the card look pushed up): the
+   "try again" hint floats just below the field, and the separate answer line is dropped
+   because the question line already shows the answer once answered. */
+#page-quiz .quiz-stage.fmt-scene .type-wrap{position:relative}
+#page-quiz .quiz-stage.fmt-scene .type-second{position:absolute;left:0;right:0;top:100%;margin-top:8px;min-height:0}
+#page-quiz .quiz-stage.fmt-scene .type-second-label,#page-quiz .quiz-stage.fmt-scene .type-reveal{display:none}
 
 /* §7.2 CHARACTER — question top-left, fixed-size 2:3 crop centred, field beneath.
    aspect-ratio + align-self are load-bearing: height drives the box, ratio derives
