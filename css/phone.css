@@ -98,12 +98,20 @@ body :is(#page-quiz,#page-mp-quiz) .quiz-stage .q-panel .type-input{width:100%;f
 /* ...and the card ends below the box instead of running empty down the screen */
 :is(#page-quiz,#page-mp-quiz) .quiz-stage:not(.fmt-char) .q-panel-wrap:has(.type-wrap),:is(#page-quiz,#page-mp-quiz) .quiz-stage:not(.fmt-char) .q-panel:has(.type-wrap){flex:0 0 auto!important}
 
+/* Hot Potato: room for the typing box beside PASS IT, and a shorter turn banner */
+#page-mp-quiz .quiz-stage .q-panel .potato-pass{flex:none;min-height:44px;padding:0 12px;font-size:17px;gap:5px}
+#page-mp-quiz .quiz-stage.mode-potato .hud-score-label{display:none}
+#page-mp-quiz #mpQuizStage .hp-turn-banner{padding:6px 12px;gap:10px}
+#page-mp-quiz #mpQuizStage .hp-turn-sub{display:none}
+/* Slow Reveal: the buzzer spans the card */
+#page-mp-quiz .quiz-stage.mode-slowreveal .q-panel .sr-buzz-btn{width:100%;justify-content:center}
+
 /* Footer: flag button and countdown line */
 body :is(#page-quiz,#page-mp-quiz) .quiz-stage .q-panel .q-nextbar{position:absolute!important;left:0;right:0;bottom:0;padding:0 4px 10px!important;min-height:0}
 #mpQCardFeedback[data-info="1"][style*="block"]{bottom:36px;max-width:92%}
 
 /* Multiplayer scores: one strip above the card, you first, swipe for the rest */
-#page-mp-quiz .quiz-stage .q-players,#page-mp-quiz .quiz-stage .q-players.collapsed{order:1;width:100%;flex:none;border:0;box-shadow:none;background:none;padding:3px 16px 8px;overflow:visible}
+#page-mp-quiz .quiz-stage .q-players,#page-mp-quiz .quiz-stage .q-players.collapsed{order:1;width:100%;flex:none;border:0;box-shadow:none;background:none;padding:3px 16px 8px;overflow:visible;transition:none}
 #page-mp-quiz .quiz-stage .q-main{order:2}
 #page-mp-quiz .quiz-stage .q-players>:not(#mpScoreboard){display:none!important}
 #page-mp-quiz .quiz-stage .q-players #mpScoreboard{display:flex!important;flex-direction:row!important;gap:8px!important;width:100%;overflow-x:auto;scrollbar-width:none;padding:3px}
