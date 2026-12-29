@@ -1,0 +1,128 @@
+/* PHONE LAYOUTS (≤700px wide). Loaded last. Position, size and spacing only: the art, colours
+   and shapes come from the other files, so new artwork can replace them without touching this.
+
+   ── QUESTION CARD: shared by Solo, Daily and Multiplayer ── */
+@media (max-width:700px){
+/* 100vh hides the bottom of the page behind a phone browser's address bar; dvh doesn't */
+body.in-game:not(:has(#page-daily-result.active)) .scene,body.on-mp-quiz .scene,.page#page-mp-quiz.active{height:100dvh}
+/* Solo and Daily need a fixed height too, or a card taller than the screen is cut off instead of scrolling */
+.page:is(#page-quiz,#page-daily).active{height:100dvh;min-height:0;flex:none;overflow:hidden}
+:is(#page-quiz,#page-daily) .quiz-stage{height:100%;min-height:0}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage{flex-direction:column}
+
+/* Timer: a bar across the top. The scripts set the fill's HEIGHT in %, so the track is laid out
+   as tall as the bar should be long, then turned a quarter turn. */
+:is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-rail{width:100%;height:46px;flex:none;flex-direction:row;gap:10px;padding:0 16px;border-right:0;box-shadow:none;background:none;position:relative;container-type:inline-size}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-rail-num{width:38px;font-size:26px;text-align:left}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-rail-label{display:none}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-rail-track{position:absolute;left:100%;top:14px;margin-left:-16px;flex:none;width:18px;height:calc(100cqw - 48px);transform-origin:0 0;transform:rotate(90deg)}
+#page-mp-quiz #mpTimerWrap{flex-direction:row;height:100%}
+#page-mp-quiz #mpPotatoRail{flex-direction:row!important;height:100%}
+#page-mp-quiz #mpPotatoRail .q-rail-label{display:block;white-space:nowrap}
+#page-mp-quiz #mpPotatoRail .potato-track{height:18px;width:auto}
+
+/* Score row, with the progress pips as one thin line under it */
+:is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-main{width:100%;min-height:0;padding:0 16px 16px;gap:10px}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .quiz-hud{gap:8px 12px;flex:none}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .hud-left{gap:10px;min-width:0}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .hud-right{display:contents}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .hud-score{font-size:24px;white-space:nowrap}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .hud-right .ghost-btn{min-height:44px;margin-left:auto}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-pips{order:9;width:100%;flex-wrap:nowrap;gap:4px}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-pip{flex:1 1 0;width:auto;min-width:0;height:6px}
+#page-quiz .quiz-stage .hud-streak{padding:3px 10px}
+#page-quiz .quiz-stage .hud-streak[style*="hidden"],#page-quiz .quiz-stage .surv-lives:not([style*="none"])~.hud-streak{display:none}
+#page-quiz .quiz-stage .race-bar{padding:6px 10px 11px;gap:6px}
+#page-quiz .quiz-stage .surv-lives{padding:5px 10px;gap:8px}
+#page-quiz .quiz-stage .surv-lives-glyph,#page-quiz .quiz-stage .surv-run{font-size:22px}
+#page-quiz .quiz-stage .surv-lives-n{font-size:18px}
+#page-quiz .quiz-stage .surv-lives-cap{display:none}
+#page-quiz .quiz-stage #survRunWrap{display:none!important} /* the score beside the lives already counts them */
+
+/* The card. Same inked frame picture, but only its edges are drawn (border-image): stretched over
+   a tall card the whole picture smeared the lines. */
+body :is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-panel.q-card{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:12px;min-height:0;
+  padding:4px 6px 48px!important;background:#FFFEF0!important;border:14px solid transparent!important;border-image:url('../assets/q-card-halftone.png') 46 / 16px stretch!important;box-shadow:5px 5px 0 #0d1236!important}
+body :is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-panel.q-card.correct{box-shadow:5px 5px 0 #0d1236,0 0 0 3px #4ade80!important}
+body :is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-panel.q-card.wrong{box-shadow:5px 5px 0 #0d1236,0 0 0 3px #f87171!important}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .q-panel .q-head{min-height:44px;gap:8px;margin:0}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .q-panel .q-countbar{width:172px;height:43px}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .q-panel .q-countbar span{left:50px;right:8px;bottom:4px;font-size:11px;letter-spacing:.06em}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .q-panel .q-head .q-panel-tag{display:none}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .q-panel .q-burst{width:76px;height:76px;margin-top:-40px;right:-4px}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .q-panel .q-burst b{font-size:14px}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .q-panel .q-burst small{font-size:8px}
+
+/* Question: centred in whatever room is left */
+body :is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-panel .q-text{width:100%;max-width:none;margin:auto 0;padding:0;font-size:25px;line-height:1.18;text-align:center;overflow-wrap:break-word;text-wrap:balance}
+body #page-mp-quiz .quiz-stage #mpQuestionArea{margin:auto 0;padding:0}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-panel .q-series{margin:0 auto 6px;font-size:15px;letter-spacing:.02em}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-panel .q-series i{font-size:16px}
+body :is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-panel .q-answer-reveal{font-size:28px}
+
+/* Answers: one column of full-width rows */
+body :is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-panel .answers{grid-template-columns:minmax(0,1fr)!important;gap:10px;margin:0}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-panel .ans{flex-direction:row;text-align:left;min-height:56px;padding:7px 10px;gap:12px}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-panel .ans-key{width:38px;height:38px;font-size:20px}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-panel .ans-text{min-width:0;font-size:18px;line-height:1.2;overflow-wrap:anywhere}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-panel .ans-flag{display:none}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .q-panel .ans.correct::after,:is(#page-quiz,#page-daily,#page-mp-quiz) .q-panel .ans.wrong::after{width:44px;height:44px;right:-8px;top:-10px}
+
+/* With a picture, answers go two by two so the picture keeps its size */
+body :is(#page-quiz,#page-mp-quiz) .quiz-stage:is(.fmt-char,.fmt-scene,.fmt-img) .q-panel .answers:not(:has(.type-wrap)){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+:is(#page-quiz,#page-mp-quiz) .quiz-stage:is(.fmt-char,.fmt-scene,.fmt-img) .q-panel .ans{justify-content:center;text-align:center;min-height:52px;padding:6px 8px}
+:is(#page-quiz,#page-mp-quiz) .quiz-stage:is(.fmt-char,.fmt-scene,.fmt-img) .q-panel .ans-key{display:none}
+:is(#page-quiz,#page-mp-quiz) .quiz-stage:is(.fmt-char,.fmt-scene,.fmt-img) .q-panel .ans-text{font-size:16px;text-align:center}
+body :is(#page-quiz,#page-mp-quiz) .quiz-stage:is(.fmt-char,.fmt-scene,.fmt-img) .q-panel .q-text,body #page-mp-quiz .quiz-stage:is(.fmt-char,.fmt-scene,.fmt-img) #mpQuestionArea{margin:0;font-size:21px}
+
+/* Scenes stay 16:9 and full width; portraits fill the height that's left */
+:is(#page-quiz,#page-mp-quiz) .quiz-stage.fmt-scene .q-panel :is(#qImageWrap,#mpQImageWrap){flex:none;width:100%;height:auto;aspect-ratio:16/9;margin:auto 0}
+:is(#page-quiz,#page-mp-quiz) .quiz-stage.fmt-img .q-panel :is(#qImageWrap,#mpQImageWrap){flex:1 1 140px;width:100%;height:auto;min-height:120px;max-height:300px;margin:auto 0}
+:is(#page-quiz,#page-mp-quiz) .quiz-stage.fmt-char .q-panel :is(#qImageWrap,#mpQImageWrap){flex:1 1 200px;height:auto;min-height:160px;max-height:400px;width:auto;max-width:100%;aspect-ratio:2/3;align-self:center;margin:auto 0}
+:is(#page-quiz,#page-mp-quiz) .quiz-stage .q-panel :is(#qImage,#mpQImage){position:absolute;inset:0}
+
+#page-mp-quiz #mpQuizStage.fmt-char .q-panel #mpQImageWrap{box-shadow:none;border-radius:10px}
+
+/* Typing: the box sits right under the question, so both stay in view above the keyboard */
+:is(#page-quiz,#page-mp-quiz) .quiz-stage .q-panel:has(.type-wrap) .q-text,:is(#page-quiz,#page-mp-quiz) .quiz-stage .q-panel:has(.type-wrap) #mpQuestionArea{margin:0!important}
+:is(#page-quiz,#page-mp-quiz) .quiz-stage .q-panel:has(.type-wrap) :is(#qImageWrap,#mpQImageWrap){margin:0}
+:is(#page-quiz,#page-mp-quiz) .quiz-stage .q-panel .type-row{gap:8px}
+:is(#page-quiz,#page-mp-quiz) .quiz-stage .q-panel .type-field{min-height:54px}
+body :is(#page-quiz,#page-mp-quiz) .quiz-stage:not(.fmt-char) .q-panel .type-field{padding:0 12px}
+body :is(#page-quiz,#page-mp-quiz) .quiz-stage .q-panel .type-input{width:100%;font-size:18px}
+:is(#page-quiz,#page-mp-quiz) .quiz-stage .q-panel .type-field>i,:is(#page-quiz,#page-mp-quiz) .quiz-stage .q-panel :is(.type-count,.type-kbd){display:none}
+:is(#page-quiz,#page-mp-quiz) .quiz-stage .q-panel .type-submit{min-height:44px;padding:0 14px;font-size:16px}
+:is(#page-quiz,#page-mp-quiz) .quiz-stage .q-panel :is(.type-canon,.type-miss){font-size:20px}
+:is(#page-quiz,#page-mp-quiz) .quiz-stage .q-panel .type-second{flex-wrap:wrap;min-height:0}
+
+/* ...and the card ends below the box instead of running empty down the screen */
+:is(#page-quiz,#page-mp-quiz) .quiz-stage:not(.fmt-char) .q-panel-wrap:has(.type-wrap),:is(#page-quiz,#page-mp-quiz) .quiz-stage:not(.fmt-char) .q-panel:has(.type-wrap){flex:0 0 auto!important}
+
+/* Footer: flag button and countdown line */
+body :is(#page-quiz,#page-mp-quiz) .quiz-stage .q-panel .q-nextbar{position:absolute!important;left:0;right:0;bottom:0;padding:0 4px 10px!important;min-height:0}
+#mpQCardFeedback[data-info="1"][style*="block"]{bottom:36px;max-width:92%}
+
+/* Multiplayer scores: one strip above the card, you first, swipe for the rest */
+#page-mp-quiz .quiz-stage .q-players,#page-mp-quiz .quiz-stage .q-players.collapsed{order:1;width:100%;flex:none;border:0;box-shadow:none;background:none;padding:3px 16px 8px;overflow:visible}
+#page-mp-quiz .quiz-stage .q-main{order:2}
+#page-mp-quiz .quiz-stage .q-players>:not(#mpScoreboard){display:none!important}
+#page-mp-quiz .quiz-stage .q-players #mpScoreboard{display:flex!important;flex-direction:row!important;gap:8px!important;width:100%;overflow-x:auto;scrollbar-width:none;padding:3px}
+#page-mp-quiz #mpScoreboard .mp-score-row{flex:0 0 auto;max-width:170px;padding:4px 10px}
+#page-mp-quiz #mpScoreboard .mp-score-row.me{order:-1}
+}
+/* Short phones: tighter rows before anything has to scroll */
+@media (max-width:700px) and (max-height:680px){
+body :is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-panel.q-card{gap:8px}
+body :is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-panel .q-text{font-size:22px}
+body :is(#page-quiz,#page-mp-quiz) .quiz-stage:is(.fmt-char,.fmt-scene,.fmt-img) .q-panel .q-text{font-size:19px}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-panel .ans{min-height:48px;padding:4px 10px}
+:is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-panel .ans-key{width:32px;height:32px;font-size:17px}
+body :is(#page-quiz,#page-daily,#page-mp-quiz) .quiz-stage .q-panel .answers{gap:8px}
+:is(#page-quiz,#page-mp-quiz) .quiz-stage.fmt-char .q-panel :is(#qImageWrap,#mpQImageWrap){flex-basis:130px;min-height:130px}
+}
+/* Keyboard open: drop the card's top row and shrink the picture so the box stays on screen */
+@media (max-width:700px) and (max-height:520px){
+:is(#page-quiz,#page-mp-quiz) .quiz-stage .q-panel:has(.type-wrap) .q-head{display:none}
+:is(#page-quiz,#page-mp-quiz) .quiz-stage .q-panel:has(.type-wrap) :is(#qImageWrap,#mpQImageWrap){flex:none;height:124px;min-height:0;aspect-ratio:auto;width:100%;background:none!important;box-shadow:none!important}
+:is(#page-quiz,#page-mp-quiz) .quiz-stage .q-panel:has(.type-wrap) :is(#qImage,#mpQImage){object-fit:contain!important}
+}
