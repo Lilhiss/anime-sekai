@@ -1094,7 +1094,7 @@ function suEnter(){
   const st=(typeof dailyStreakInfo==='function')?dailyStreakInfo().streak:0;
   const s=document.getElementById('suStreakN');if(s)s.textContent=st;
   if(!suTopics().length&&typeof loadTopicsFromSupabase==='function'){
-    loadTopicsFromSupabase();
+    Promise.resolve(loadTopicsFromSupabase()).then(suSync); // the counts can take longer than the timers below
     [400,1200,2600].forEach(ms=>setTimeout(suSync,ms));
   }
   suSync();
