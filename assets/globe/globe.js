@@ -306,7 +306,7 @@ void main(){
     const wt = document.getElementById('wtGlobeGL'), tp = document.getElementById('wtPlanetGL');
     if (!wt && !tp) return;
     setTimeout(() => {
-      if (tp) { const st = document.getElementById('wtStage'); window.sekaiTourGlobe = mount(tp, { interactive: true, maxPx: 2048, pinScale: (1 / 0.2417).toFixed(3), active: !!st && st.dataset.step === '6' }); }
+      if (tp) { const pg = document.getElementById('page-tour'); window.sekaiTourGlobe = mount(tp, { interactive: true, maxPx: 2048, pinScale: (1 / 0.2417).toFixed(3), active: !!pg && pg.classList.contains('active') }); }
       if (wt) window.sekaiWorldGlobe = mount(wt, { interactive: true });
     }, 60);
   }

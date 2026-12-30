@@ -1,4 +1,4 @@
-// Night/dusk/bright, tour, library, credits, about, landing greeter, sekai map, sky calendar (moved out of index.html 2026-11-19; order matters)
+// Night/dusk/bright, world map, library, credits, about, sekai map, sky calendar (moved out of index.html 2026-11-19; order matters)
 /* NIGHT / DUSK / BRIGHT — player's choice, whole site, saved on this device (as_depth).
    Night = the Moonlight theme as-is. Dusk/Bright = Moonlight's two hues as a lit ground (palVars). */
 (function(){
@@ -50,60 +50,23 @@ if(false&&st&&!document.getElementById('depthSeg')){
 apply();
 })();
 
-/* ── TOUR (3a/4a) — foxfire walk + planet map. enterWorld() now opens this. ── */
+/* ── WORLD MAP — the globe page (its page name is still "tour"). enterWorld() opens it.
+   Dormant since 2026-12-29: nothing calls enterWorld(). The landing globe is the menu button now (gmToggle in js/screens.js). ── */
 (function(){
 const S=document.getElementById('wtStage');if(!S)return;
-const W=document.getElementById('wtWisp'),RING=document.getElementById('wtRing'),STARS=document.getElementById('wtStars');
-let step=0,k=1,cur=true,hover=false;
-try{cur=localStorage.getItem('aqs_foxfire_cursor')!=='0'}catch(e){}
-S.classList.toggle('nocur',!cur);
+const STARS=document.getElementById('wtStars');
 const rnd=seed=>{let s=seed;return()=>(s=(s*9301+49297)%233280)/233280};
 let r=rnd(3),sh='';
 for(let i=0;i<130;i++){const z=r()<.15?3:r()<.5?2:1;sh+='<span style="position:absolute;left:'+(r()*100)+'%;top:'+(r()*62)+'%;width:'+z+'px;height:'+z+'px;border-radius:50%;background:#EEEFF6;animation:wtTw '+(2+r()*4)+'s '+(r()*4)+'s ease-in-out infinite"></span>';}
 STARS.innerHTML=sh;
-r=rnd(11);let rh='';
-for(let i=0;i<200;i++){const a=-40+r()*200,rad=1200-(8+r()*90),z=2+r()*4;rh+='<span style="width:'+z+'px;height:'+z+'px;margin-left:'+(-z/2)+'px;background:'+(r()<.3?'#F6C98E':'#BCD8FA')+';opacity:'+(.15+r()*.3)+';transform:rotate('+a+'deg) translateY('+(-rad)+'px)"></span>';}
-const SEG=16,DEG=26,N=5*SEG;
-for(let i=0;i<=N;i++){const lan=i%SEG===0,px=lan?20:6;rh+='<span data-p="'+i+'" style="width:'+px+'px;height:'+px+'px;margin:'+(-px/2)+'px 0 0 '+(-px/2)+'px;transform:rotate('+(i*DEG/SEG)+'deg) translateY(-1200px);'+(lan?'border:2px solid #F6C98E;':'')+'transition:background .35s,box-shadow .35s"></span>';}
-RING.innerHTML=rh;
-const PATH=[...RING.querySelectorAll('[data-p]')];
-const LABELS=['WELCOME','3 WAYS','MODES','LIBRARY','YOU','READY'];
-document.getElementById('wtDots').innerHTML=LABELS.map((l,i)=>'<button class="wt-dot" onclick="wtGo('+i+')"><span></span>'+l+'</button>').join('');
-const DOTS=[...document.querySelectorAll('#wtDots .wt-dot')];
 // phones: the stage is the screen itself (css/phone.css places everything), not a scaled 1280×780 picture
 const PHONE=matchMedia('(max-width:700px)');
-const home=()=>PHONE.matches?(step===6?[44,S.clientHeight*.25]:[S.clientWidth/2,S.querySelector('.wt-planet').offsetTop-38]):step===6?[330,250]:[640,592];
-function wispHome(){const [x,y]=home();W.style.transition='';W.style.left=x+'px';W.style.top=y+'px';}
-function paint(){
-  S.dataset.step=step;
-  S.querySelectorAll('.wt-st').forEach(el=>{const i=+el.dataset.i;el.classList.toggle('on',i===step);el.classList.toggle('past',i<step);});
-  const s3=Math.min(step,5);
-  RING.style.transform='rotate('+(-s3*DEG)+'deg)';
-  STARS.style.transform='translateX('+(-s3*220)+'px)';
-  PATH.forEach((p,i)=>{const lan=i%SEG===0,lit=i<=step*SEG,rel=i-Math.max(0,step-1)*SEG;
-    p.style.background=lit?'#F6C98E':(lan?'#1f2657':'#6f7cc4');
-    p.style.boxShadow=lit?(lan?'0 0 24px #F6C98E,0 0 60px #F6C98E88':'0 0 10px #F6C98E'):'none';
-    p.style.transitionDelay=lit?(0.5+Math.max(0,rel)*0.09)+'s':'0s';});
-  DOTS.forEach((d,i)=>{d.style.color=i===step?'#EEEFF6':'#e2e6fb';d.firstChild.style.background=i<=step?'#F6C98E':'#5561ae';});
-  const b=document.getElementById('wtBack');b.style.opacity=step===0?0:1;b.style.pointerEvents=step===0?'none':'auto';
-  document.getElementById('wtNextL').textContent=step===0?'FOLLOW IT':step===5?'SEE THE WORLD':'ONWARD';
-  if(step!==6)wtBoard(false);
-  if(!hover||!cur)wispHome();
-  if(step===6){try{localStorage.setItem('aqs_tour_done','1')}catch(e){}}
-  if(window.sekaiTourGlobe)sekaiTourGlobe.setActive(step===6);
-}
-window.wtStep=()=>step;
-window.wtGo=n=>{step=Math.max(0,Math.min(6,n));paint();};
+const wtActive=()=>{if(window.sekaiTourGlobe)sekaiTourGlobe.setActive(true);}; // pins and landmarks fade in, dragging works
 window.wtBoard=v=>{const el=document.getElementById('wtBoard');el.classList.toggle('open',v===undefined?!el.classList.contains('open'):!!v);};
-window.wtCursor=v=>{cur=!!v;S.classList.toggle('nocur',!cur);try{localStorage.setItem('aqs_foxfire_cursor',cur?'1':'0')}catch(e){}if(!cur)wispHome();};
-window.wtFit=()=>{const bx=S.parentElement.getBoundingClientRect();if(!bx.width||!bx.height)return;if(PHONE.matches){k=1;S.style.transform='none';wispHome();return;}k=Math.min(bx.width/1280,bx.height/780);S.style.transform='scale('+k+')';};
-S.addEventListener('mousemove',e=>{if(!cur||PHONE.matches)return;hover=true;const rc=S.getBoundingClientRect();W.style.transition='none';W.style.left=((e.clientX-rc.left)/k)+'px';W.style.top=((e.clientY-rc.top)/k+20)+'px';});
-S.addEventListener('mouseleave',()=>{hover=false;wispHome();});
+window.wtFit=()=>{const bx=S.parentElement.getBoundingClientRect();if(!bx.width||!bx.height)return;if(PHONE.matches){S.style.transform='none';return;}const k=Math.min(bx.width/1280,bx.height/780);S.style.transform='scale('+k+')';};
 document.addEventListener('keydown',e=>{
   if(!document.getElementById('page-tour').classList.contains('active'))return;
-  if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
-  if(e.key==='ArrowRight')wtGo(step+1);else if(e.key==='ArrowLeft')wtGo(step-1);else if(e.key==='Escape')wtBoard(false);
-  else if((e.key==='r'||e.key==='R')&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.target.isContentEditable){try{localStorage.removeItem('aqs_tour_done')}catch(_){}const st=document.getElementById('wtStage');if(st)st.classList.remove('wt-dragged');wtBoard(false);wtGo(0);}
+  if(e.key==='Escape')wtBoard(false);
 });
 window.wtSyncMe=function(){
   const nm=document.getElementById('wtMeName'),av=document.getElementById('wtMeAv'),btn=document.getElementById('wtMe');
@@ -119,50 +82,31 @@ window.wtSyncMe=function(){
   }
 };
 window.addEventListener('sekai-globe-drag',function(){var st=document.getElementById('wtStage');if(st)st.classList.add('wt-dragged');});
-window.wtLoadSamples=async function(){
-  if(window._wtSamples||typeof sb==='undefined'||!sb)return;window._wtSamples=true;
-  const pick=a=>a&&a.length?a[Math.floor(Math.random()*a.length)]:null;
-  // home_samples() returns one MC row (question + options) and one typed row (question only)
-  let rows=[];try{const{data}=await sb.rpc('home_samples');rows=Array.isArray(data)?data:[];}catch(e){}
-  const mc=rows.find(r=>r.format==='mc')||null, ty=rows.find(r=>r.format==='type')||null;
-  const set=(id,v)=>{const el=document.getElementById(id);if(el&&v)el.textContent=v;};
-  if(mc){let o=mc.options;if(typeof o==='string'){try{o=JSON.parse(o)}catch(e){o=null}}
-    if(Array.isArray(o)&&o.length>=4){set('wtQmcText',mc.question);o.slice(0,4).forEach((t,i)=>set('wtQmcA'+i,typeof t==='string'?t:(t&&(t.text||t.label))||''));}}
-  if(ty)set('wtQtypeText',ty.question);
-  const im=(id,r)=>{const el=document.getElementById(id);if(el&&r&&r.media_url)el.src=r.media_url;};
-  
-};
 window.enterWorld=function(){
-  try{wtLoadSamples()}catch(e){}
   if(window.__enteringWorld||window._wtFlying)return;
   var lg=window.sekaiLandGlobe;
   if(lg&&!window.__worldSpun){window.__enteringWorld=true;
     lg.spinTo(0,1100,function(){window.__enteringWorld=false;window.__worldSpun=true;window.enterWorld();});return;}
   window.__worldSpun=false;
   if(window.sekaiTourGlobe){sekaiTourGlobe.setOff(0);if(lg)sekaiTourGlobe.setCloud(lg.getCloud());}
-  try{localStorage.setItem('aqs_world_seen','1')}catch(e){}
-  let done=false;try{done=localStorage.getItem('aqs_tour_done')==='1'}catch(e){}
-  const target=done?6:0;
   const ball=document.getElementById('lzGlobeBall'),land=document.getElementById('page-landing'),stage=document.getElementById('lzStage');
-  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches; // World motion only governs page-to-page trips; entering the tour always animates
+  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches; // World motion only governs page-to-page trips; entering the map always animates
   const g=ball&&land&&land.classList.contains('active')?ball.getBoundingClientRect():null;
-  const open=()=>{goStep('tour');
-    // land on the step without the tour's own planet move (we just did it)
-    S.classList.add('wt-instant');wtGo(target);S.offsetWidth;requestAnimationFrame(()=>requestAnimationFrame(()=>S.classList.remove('wt-instant')));};
-  if(calm||!g||!g.width||window._wtFlying){open();return;}
-  /* Landing → tour, one continuous move on the tour's REAL planet (so its clouds layer correctly):
-     the tour is shown over the landing with its sky faded out; the sky fades in as the landing dissolves,
-     the planet flies from the globe to its tour spot, and the tour's elements fade in while it settles. */
+  S.classList.remove('wt-leave'); // left through a pin last time: start from the map's normal view
+  if(calm||!g||!g.width){goStep('tour');return;}
+  /* Landing → map, one continuous move on the map's REAL planet (so its clouds layer correctly):
+     the map is shown over the landing with its sky faded out; the sky fades in as the landing dissolves,
+     the planet flies from the landing globe to its map spot, and the map's elements fade in while it settles. */
   window._wtFlying=true;
-  const tour=document.getElementById('page-tour'),P=S.querySelector('.wt-planet'),SH=S.querySelector('.wt-shade'),SKY=S.children[0];
+  const tour=document.getElementById('page-tour'),P=S.querySelector('.wt-planet'),SKY=S.children[0];
   const u=stage?getComputedStyle(stage).getPropertyValue('--u'):'1';
   const fr=[...(stage?stage.querySelectorAll('.wt-cl.front'):[])].map(c=>({r:c.getBoundingClientRect(),t:getComputedStyle(c).transform,k:c.cloneNode(true)}));
   tour.classList.add('active');document.body.classList.add('on-tour');
-  wtFit();S.classList.add('wt-instant');wtGo(target);S.offsetWidth;
+  wtFit();wtActive();
   const sr=S.getBoundingClientRect(),ks=sr.width/S.offsetWidth;
   const cx=(g.left+g.width/2-sr.left)/ks,cy=(g.top+g.height/2-sr.top)/ks,d=g.width/ks;
-  const from='translate('+(cx-P.offsetLeft-1200)+'px,'+(cy-P.offsetTop-1200)+'px) scale('+(d/2400/(target===0?1.12:1))+')';
-  const to=target===6?(PHONE.matches?getComputedStyle(P).transform:'translateY(-1390px) scale(.2417)'):'none';
+  const from='translate('+(cx-P.offsetLeft-1200)+'px,'+(cy-P.offsetTop-1200)+'px) scale('+(d/2400)+')';
+  const to=getComputedStyle(P).transform;
   const STARS2=document.getElementById('wtStars'),GLOW=S.children[1];
   const rest=[...S.children].filter(el=>el!==SKY&&el!==P&&el!==STARS2&&el!==GLOW);
   const FADE=800,MOVE=1450,DELAY=200,IN0=DELAY+MOVE*.45,INLEN=MOVE*.55+250;
@@ -174,7 +118,6 @@ window.enterWorld=function(){
   if(stage)A(stage,[{opacity:1},{opacity:0}],{duration:FADE,easing:'ease-in-out'});
   ball.style.visibility='hidden';
   A(P,[{transform:from},{transform:to}],{duration:MOVE,delay:DELAY,easing:'cubic-bezier(.65,0,.35,1)'});
-  if(target===0)A(SH,[{opacity:1},{opacity:0}],{duration:MOVE,delay:DELAY,easing:'ease-in-out'});
   rest.forEach(el=>{const o=+getComputedStyle(el).opacity;if(o>0)A(el,[{opacity:0},{opacity:o}],{duration:INLEN,delay:IN0,easing:'ease-out'});});
   // the landing's front clouds part instead of the planet popping through them
   const cw=document.createElement('div');cw.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:5;--u:'+u;tour.appendChild(cw);
@@ -185,7 +128,6 @@ window.enterWorld=function(){
     anims.forEach(a=>a.cancel());cw.remove();
     if(stage)stage.getAnimations().forEach(a=>a.cancel());
     ball.style.visibility='';
-    requestAnimationFrame(()=>requestAnimationFrame(()=>S.classList.remove('wt-instant')));
     window._wtFlying=false;
   },Math.max(DELAY+MOVE,IN0+INLEN)+30);
 };
@@ -194,11 +136,10 @@ window.goStep=function(name){
   try{og.apply(this,arguments);}
   finally{
     document.body.classList.toggle('on-tour',name==='tour');
-    if(name==='tour'){wtSyncMe();wtFit();requestAnimationFrame(wtFit);}
+    if(name==='tour'){wtSyncMe();wtActive();wtFit();requestAnimationFrame(wtFit);}
   }
 };
 window.addEventListener('resize',wtFit);
-paint();
 })();
 
 /* LIBRARY — browse every approved series with its question counts.
@@ -387,29 +328,6 @@ function abBack(){goStep(abPrev&&abPrev!=='about'?abPrev:'landing');}
     document.body.classList.toggle('on-about',name==='about');
     return r;
   };
-})();
-
-/* LANDING greeter — for players who have never entered the world in this browser
-   (no aqs_world_seen), the foxfire floats in beside the globe 5 s after the landing
-   is on screen and invites them to tap it. Leaving the landing or tapping hides it. */
-(function(){
-  const DELAY=5000;let t=null;
-  const seen=()=>{try{return !!localStorage.getItem('aqs_world_seen');}catch(e){return true;}};
-  function hide(){clearTimeout(t);t=null;const g=document.getElementById('lzGreet');if(g)g.classList.remove('on');}
-  function arm(){
-    hide();if(seen())return;
-    t=setTimeout(()=>{
-      const land=document.getElementById('page-landing');
-      if(seen()||!land||!land.classList.contains('active'))return;
-      const g=document.getElementById('lzGreet');if(g)g.classList.add('on');
-    },DELAY);
-  }
-  window.lzGreetArm=arm;
-  const _gs=window.goStep;
-  window.goStep=function(name){const r=_gs.apply(this,arguments);if(name==='landing')arm();else hide();return r;};
-  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#page-landing .lz-globe-hit,#lzGreet'))hide();},true);
-  const boot=()=>{const land=document.getElementById('page-landing');if(land&&land.classList.contains('active'))arm();};
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
 
 /* SEKAI — which place on the planet each page belongs to. Pages not listed hide the world. */

@@ -9,7 +9,7 @@ window.addEventListener('resize',lzFit);
 const AM_HTML=`<button class="am-btn" onclick="amToggle(event)" aria-label="Menu" aria-expanded="false"><i class="ti ti-menu-2" style="font-size:19px"></i></button>
 <div class="am-menu">
   <button class="am-mi" onclick="amClose();goProfile()"><i class="ti ti-user"></i> PROFILE</button>
-  <button class="am-mi" onclick="amClose();enterWorld()"><i class="ti ti-world"></i> HOW TO PLAY</button>
+  <button class="am-mi" onclick="amClose();openHowToPlay()"><i class="ti ti-book-2"></i> HOW TO PLAY</button>
   <div class="am-sep"></div>
   <button class="am-mi" onclick="toggleSound();amSync()"><i class="ti ti-volume am-sound-i"></i> SOUND <span class="am-val am-sound-v">ON</span></button>
   <button class="am-mi" onclick="event.stopPropagation();skCycleMotion()"><i class="ti ti-planet"></i> WORLD MOTION <span class="am-val am-motion-v">FULL</span></button>
@@ -112,6 +112,27 @@ function lzSuggestTopic(){
   }
 }
 
+/* Globe menu (landing): the globe opens a dark see-through layer with every page that isn't already on the landing. */
+function gmToggle(open){
+  const st=document.getElementById('lzStage'),globe=document.getElementById('gmGlobe'),nav=document.getElementById('gmNav');
+  const was=st.classList.contains('gm-open');
+  open=open===undefined?!was:!!open;
+  if(open===was)return;
+  st.classList.toggle('gm-open',open);
+  globe.setAttribute('aria-expanded',open);
+  nav.inert=!open;
+  st.querySelectorAll('.lz-plane,.lz-cap').forEach(el=>el.inert=open);
+}
+function gmGo(to){
+  gmToggle(false);
+  if(typeof to==='function'){to();return;}
+  document.getElementById(to).style.display='flex';applyTheme();
+}
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||!document.getElementById('lzStage').classList.contains('gm-open'))return;
+  gmToggle(false);document.getElementById('gmGlobe').focus();
+});
+
 /* The interior is permanently reachable (44a). */
 function enterWorld(){
   if(window.__enteringWorld)return;
@@ -120,7 +141,6 @@ function enterWorld(){
     g.spinTo(0,1100,function(){window.__enteringWorld=false;window.__worldSpun=true;enterWorld();});return;}
   window.__worldSpun=false;
   if(window.sekaiTourGlobe)sekaiTourGlobe.setOff(0);
-  try{localStorage.setItem('aqs_world_seen','1')}catch(e){}
   goStep('world');
   const m=document.getElementById('lzWorldMask'),f=document.getElementById('lzWorldFade');
   [m,f].forEach(el=>{if(el){el.style.animation='none';void el.offsetWidth;el.style.animation='';}});
@@ -145,8 +165,6 @@ function _lzBoot(){
   lzSyncAuth();
   requestAnimationFrame(lzFit);
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(lzFit);
-  /* First visit: no automatic trip into the world any more; the foxfire greeter
-     (lzGreet, below) invites the player to tap the globe instead. */
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',_lzBoot,{once:true});
 else _lzBoot();

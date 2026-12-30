@@ -218,8 +218,12 @@ body.on-setup .scene{height:100dvh}
 /* the globe and its clouds move up out of the way */
 #page-landing #lzStage>div:has(>.lz-globe-hit){top:30.5%!important}
 #page-landing #lzStage>.wt-cl{margin:-27dvh 0 0 -11vw}
-#page-landing .lz-greet{left:auto;right:-20%;top:-4%;gap:6px}
-#page-landing .lz-greet-bub{padding:7px 11px 9px;font-size:14px}
+/* globe menu: one list under the globe */
+#page-landing .gm{inset:35% 0 20px;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly}
+#page-landing .gm-col{display:contents}
+#page-landing .gm-col button{position:static;transform:none;padding:10px 20px;font-size:23px}
+#page-landing .gm-foot{position:static;gap:14px}
+#page-landing .gm-foot button{padding:13px 12px;font-size:14px}
 #page-landing .lz-rejoin{position:fixed;top:10px;left:50%;z-index:20;margin:0;white-space:nowrap;transform:translateX(-50%)}
 #page-landing .lz-cap{right:16px;bottom:16px}
 #page-landing .lz-cap .lz-pill,#page-landing .lz-cap .lz-ico{min-height:40px}
@@ -445,58 +449,16 @@ body.on-auth .scene{height:100dvh}
 #page-profile .pf-week{gap:5px}
 }
 
-/* ── TOUR + WORLD MAP ── on phones the stage is the real screen (see wtFit in js/world.js) */
+/* ── WORLD MAP (#page-tour) ── on phones the stage is the real screen (see wtFit in js/world.js) */
 @media (max-width:700px){
-.wt-stage{width:100%;height:100%;cursor:auto}
+.wt-stage{width:100%;height:100%}
 .wt-stage>div:nth-child(2){top:calc(100% - 260px)!important}
 #wtStars{height:100%!important}
 #page-tour .wt-cl.mid{top:calc(100% - 330px)!important}
 #page-tour .wt-cl.back{top:calc(100% - 300px)!important}
-#page-tour .wt-cl.front{top:calc(100% - 40px)!important}
-#page-tour .wt-stage[data-step="6"] .wt-cl.front{top:calc(100% - 130px)!important}
-.wt-planet{left:calc(50% - 1200px);top:calc(100% - 165px)}
-.wt-stage[data-step="6"] .wt-planet{transform:translateY(calc(-50dvh - 1035px)) scale(.155)}
+#page-tour .wt-cl.front{top:calc(100% - 130px)!important}
+.wt-planet{left:calc(50% - 1200px);top:calc(100% - 165px);transform:translateY(calc(-50dvh - 1035px)) scale(.155)}
 #wtPlanetGL button{transform:translate(-50%,calc(-100% + 5px)) scale(6.45)!important}
-.wt-top{padding:16px 18px}
-.wt-top .wt-ghost{padding:11px 14px}
-/* step dots on their own row, Back and Next under them */
-.wt-bot{flex-wrap:wrap;gap:14px 0;padding:0 18px 20px}
-#wtDots{order:-1;flex:0 0 100%;gap:6px!important}
-.wt-dot{flex:1;width:auto;gap:0;padding:12px 0;font-size:0}
-#wtBack{width:auto!important;padding:14px 10px 14px 0}
-/* each step scrolls by itself if the phone is short */
-.wt-st{inset:62px 0 200px;padding:4px 18px 10px!important;gap:14px!important;justify-content:safe center!important;overflow-x:hidden;overflow-y:auto;scrollbar-width:none}
-.wt-st>*{flex:none;max-width:100%}
-.wt-st .wt-title{font-size:28px!important}
-.wt-st:is([data-i="0"],[data-i="5"]) .wt-title{font-size:44px!important}
-.wt-st:is([data-i="0"],[data-i="5"]) .wt-title+div{font-size:16px!important}
-/* cards become full-width rows: icon left, name and line right */
-.wt-st:is([data-i="1"],[data-i="3"])>div:nth-child(2){flex-direction:column;align-items:stretch!important;gap:14px!important;width:100%;margin:0!important}
-.wt-st .wt-card,.wt-st .wt-card.sm{--r:0deg!important;--y0:0px!important;width:auto;height:auto;margin-right:6px;padding:14px 16px;display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:14px;row-gap:3px;align-items:center}
-.wt-st .wt-card .wt-num{display:none}
-.wt-st .wt-card>:is(.wt-ico,.ti){grid-column:1;grid-row:1/span 3;width:52px;height:52px;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
-.wt-st .wt-card .wt-ico i{font-size:26px}
-.wt-st .wt-card :is(.wt-h,.wt-p,.wt-tag){grid-column:2;margin:0;justify-self:start}
-.wt-st .wt-card .wt-h{font-size:23px}
-.wt-st .wt-card .wt-p{font-size:13px;line-height:1.35}
-.wt-st .wt-card .wt-tag{padding:4px 9px;font-size:10px;margin-top:4px}
-.wt-st .wt-card .wt-kj{right:-8px;bottom:-26px;font-size:120px}
-.wt-st .wt-chip{font-size:15px;padding:10px 14px;text-align:left}
-/* format cards: swipe sideways */
-.wt-st[data-i="2"]>div:nth-child(2){width:100vw;max-width:none;margin:0 -18px;padding:4px 24px 12px;box-sizing:border-box;gap:18px!important;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
-.wt-st[data-i="2"] .wt-fmt-f{padding:14px 18px!important;gap:9px!important}
-.wt-st[data-i="2"] .wt-fmt{flex:none;width:230px;height:216px;scroll-snap-align:center;--r:0deg!important}
-.wt-st[data-i="2"]>div:nth-child(3){flex-direction:column;align-items:center!important;gap:14px!important;width:100%}
-.wt-st[data-i="2"]>div:nth-child(3)>span{display:none}
-.wt-st[data-i="2"]>div:nth-child(3)>div{gap:8px!important;max-width:100%}
-.wt-st[data-i="2"]>div:nth-child(3)>div>div{flex-wrap:wrap;justify-content:center;gap:8px!important}
-.wt-tok{padding:5px 7px;gap:6px;font-size:12px}
-/* make it yours */
-.wt-st[data-i="4"]{grid-template-columns:minmax(0,1fr)!important;align-content:safe center;gap:18px!important}
-.wt-st[data-i="4"]>div:nth-child(2){grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:12px!important}
-.wt-st[data-i="4"] .wt-rise{padding:14px 12px!important;gap:8px!important;min-width:0}
-.wt-st[data-i="4"] .wt-title+div{font-size:15px!important;line-height:1.45!important}
-.wt-st[data-i="4"] .wt-rise:first-child>span:first-child{width:60px!important;height:60px!important}
 /* world map: buttons along the top, moon under them, notice board as a sheet */
 .wt-map{padding:16px 18px;gap:12px}
 .wt-map .wt-ghost{white-space:nowrap;flex:none}
@@ -511,10 +473,8 @@ body.on-auth .scene{height:100dvh}
 }
 @media (max-width:700px) and (max-height:700px){
 .wt-moon{top:52px;right:0;transform-origin:50% 0;scale:.8}
-.wt-stage[data-step="6"] .wt-planet{transform:translateY(calc(-50dvh - 1020px)) scale(.13)}
+.wt-planet{top:calc(100% - 140px);transform:translateY(calc(-50dvh - 1020px)) scale(.13)}
 #wtPlanetGL button{transform:translate(-50%,calc(-100% + 5px)) scale(7.4)!important}
-.wt-st{inset:60px 0 190px}
-.wt-planet{top:calc(100% - 140px)}
 }
 
 /* ── EVERYWHERE ── headings break into even lines, and the "landmark art goes here" boxes stay out of sight */
@@ -527,6 +487,8 @@ body.on-auth .scene{height:100dvh}
 @media (min-width:701px) and (max-width:960px) and (max-height:500px){
 #page-landing #lzStage>div:has(>.lz-globe-hit){top:44%!important}
 #page-landing #lzStage>.wt-cl{margin-top:-9dvh}
+#page-landing .gm{--gap:70px;--mid:204px;--end:172px;--low:172px}
+#page-landing .gm-col{top:106px}
 /* Start sits in its own strip on the right, so it never covers the settings */
 #page-setup .su{padding-right:176px;padding-bottom:16px}
 #page-setup .su-start,#page-lobby-room .lobby-cs-start{left:auto;right:14px;width:152px;bottom:14px;padding-left:6px;padding-right:6px;font-size:20px}

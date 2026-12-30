@@ -768,37 +768,20 @@ function updateLobbyTopicsLabel(){
   el.style.display='block';
 }
 function lobbyModeLabel(m){return m==='classic'?'Classic':m==='race'?'Score Race':m==='survival'?'Survival':m==='slowreveal'?'Slow Reveal 👁️':m==='potato'?'Hot Potato 🥔':m}
+// How to Play popup: every format and mode, in the same words as their cards (admin → Site Content)
+const HTP_ICONS={mc:'<i class="ti ti-list"></i>',type:'<i class="ti ti-keyboard"></i>',scene:'<i class="ti ti-photo"></i>',char:'<i class="ti ti-user-circle"></i>',classic:'🎮',race:'⚡',survival:'❤️',potato:'🥔',slowreveal:'👁️'};
 function openHowToPlay(){
-  const fmtDescs={
-    mc:getSiteText('htp_fmt_mc'),
-    type:getSiteText('htp_fmt_type'),
-    scene:getSiteText('htp_fmt_scene'),
-    char:getSiteText('htp_fmt_char')
+  const row=reg=>{
+    const c=getCardConfig(reg.key),mp=reg.group.includes('multiplayer only');
+    return '<div style="display:flex;align-items:center;gap:12px;background:var(--accent-soft);border:1px solid var(--border2);border-radius:13px;padding:10px 12px">'
+      +'<div style="width:38px;height:38px;border-radius:11px;background:var(--bg2);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--accent);flex-shrink:0">'+HTP_ICONS[reg.id]+'</div>'
+      +'<div style="min-width:0"><div style="font-family:\'Lilita One\',cursive;font-size:16px;color:var(--text)">'+escHTML(c.title)+'</div>'
+      +'<div style="font-size:13px;color:var(--muted);line-height:1.4">'+escHTML(c.locked?'Coming soon':c.desc)+(mp?' (multiplayer only)':'')+'</div></div></div>';
   };
-  const fmtIcons={mc:'ti-list',type:'ti-keyboard',scene:'ti-photo',char:'ti-user-circle'};
-  const modeDescs={
-    classic:getSiteText('htp_mode_classic'),
-    race:getSiteText('htp_mode_race'),
-    survival:getSiteText('htp_mode_survival'),
-    potato:getSiteText('htp_mode_potato'),
-    slowreveal:getSiteText('htp_mode_slowreveal')
-  };
-  const modeIcons={classic:'ti-device-gamepad-2',race:'ti-trophy',survival:'ti-heart',potato:'ti-flame',slowreveal:'ti-eye'};
-  const modeEmojis={classic:'🎮',race:'⚡',survival:'❤️',potato:'🥔',slowreveal:'👁️'};
-  const fmt=lobbyFormat||'mc';
-  const mode=lobbyMode||'race';
-  document.getElementById('htpFormatIcon').innerHTML='<i class="ti '+fmtIcons[fmt]+'" style="font-size:20px"></i>';
-  document.getElementById('htpFormatName').textContent=fmtLabels[fmt]||fmt;
-  document.getElementById('htpFormatDesc').textContent=fmtDescs[fmt]||'';
-  document.getElementById('htpModeIcon').innerHTML=modeEmojis[mode]||'';
-  document.getElementById('htpModeName').textContent=lobbyModeLabel(mode);
-  document.getElementById('htpModeDesc').textContent=modeDescs[mode]||'';
-  const topicText=(lobbyIsGeneral||lobbyTopics.length===0)
-    ?getSiteText('htp_topic_general')
-    :lobbyTopics.map(t=>(t.emoji?t.emoji+' ':'')+t.name).join(', ');
-  document.getElementById('htpTopic').textContent=topicText;
-  const modal=document.getElementById('howToPlayModal');
-  modal.style.display='flex';
+  const section=(label,type)=>'<div style="display:flex;flex-direction:column;gap:8px"><div style="font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.08em;text-transform:uppercase">'+label+'</div>'
+    +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:8px">'+CARD_REGISTRY.filter(r=>r.type===type).map(row).join('')+'</div></div>';
+  document.getElementById('htpList').innerHTML=section('Formats','fmt')+section('Modes','mode');
+  document.getElementById('howToPlayModal').style.display='flex';
   applyTheme();
 }
 // ── Inline lobby "Game Settings" panel (accordion sections) ──

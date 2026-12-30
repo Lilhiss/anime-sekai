@@ -102,7 +102,31 @@ body.on-landing footer{display:none!important}
 .lz-wedge:hover .lz-lift{background:#0b0a141f}
 .lz-lift{transition:transform .45s cubic-bezier(.34,1.56,.64,1),background .3s}
 .lz-globe-hit{transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
-.lz-globe-hit:hover{transform:scale(1.035)}
+@media (hover:hover){.lz-globe-hit:hover{transform:scale(1.05)}}
+.lz-globe-hit:focus-visible{outline:3px solid var(--accent);outline-offset:-10px}
+/* GLOBE MENU — the veil sits just under the globe, so the globe and its clouds stay bright */
+.gm-veil{position:absolute;inset:0;z-index:5;background:#080a24;opacity:0;pointer-events:none;transition:opacity .35s}
+.gm{position:absolute;inset:0;z-index:8;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,visibility .3s}
+.gm-open .gm-veil{opacity:.72;pointer-events:auto}
+.gm-open .gm{opacity:1;visibility:visible;transition:opacity .3s}
+.lz-lift>div,#lzStage>svg,.lz-kana,.lz-cap{transition:opacity .25s}
+.gm-open .lz-lift>div,#lzStage.gm-open>svg,.gm-open .lz-kana,.gm-open .lz-cap{opacity:0}
+.gm-open .lz-cap,.gm-open .lz-cl.bb,.gm-open .lz-cl.bf{z-index:4!important}
+.gm button{pointer-events:auto;cursor:pointer;background:none;border:0;color:var(--text);transition:color .18s}
+.gm button:hover,.gm button:focus-visible{color:var(--accent)}
+/* each column hangs off the globe's centre: the middle option sits further out, so the three follow its curve.
+   --cloud is where the clouds end (partly a % of the screen); --mid stops where the longest option would leave the screen */
+.gm{--gap:calc(124px * var(--u));--cloud:max(calc(218px * var(--u)),15.2vw);--mid:min(calc(var(--cloud) + 105px * var(--u)),calc(48.5vw - min(calc(265px * var(--u)),28.1vw)));--low:max(var(--cloud),calc(var(--mid) - 52px * var(--u)));--end:max(min(var(--cloud),18vw),calc(var(--mid) - 52px * var(--u)))}
+.gm-col{position:absolute;left:50%;top:calc(52.93% - 156px * var(--u))}
+.gm-col button{position:absolute;top:0;right:var(--end);transform:translateY(-50%);padding:calc(10px * var(--u)) 0;font:400 min(calc(25px * var(--u)),2.65vw)/1.15 'Dela Gothic One','Lilita One',cursive;white-space:nowrap}
+.gm-col+.gm-col button{right:auto;left:var(--end)}
+.gm-col button:nth-child(1){top:calc(-1 * var(--gap))}
+.gm-col button:nth-child(2){right:var(--mid)}
+.gm-col+.gm-col button:nth-child(2){right:auto;left:var(--mid)}
+.gm-col button:nth-child(3){top:var(--gap);right:var(--low)}
+.gm-col+.gm-col button:nth-child(3){right:auto;left:var(--low)}
+.gm-foot{position:absolute;left:0;right:0;bottom:8%;display:flex;justify-content:center;gap:calc(26px * var(--u))}
+.gm-foot button{padding:10px;font:700 calc(14px * var(--u))/1.2 'Zen Kaku Gothic New',sans-serif;letter-spacing:.06em}
 .lz-navitem{position:relative;display:flex;align-items:center;gap:8px;padding:9px 4px 8px;border-top:2px solid transparent;font:900 12px 'Zen Kaku Gothic New',sans-serif;letter-spacing:.13em;color:var(--muted);cursor:pointer;pointer-events:auto;transition:color .18s,border-color .18s;background:none;border-left:0;border-right:0;border-bottom:0}
 .lz-navitem:hover{color:var(--text);border-top-color:var(--l2,var(--accent))}
 .lz-pill{display:flex;align-items:center;gap:8px;padding:9px 17px;border-radius:99px;border:2px solid var(--l2,var(--accent));font:900 12px 'Zen Kaku Gothic New',sans-serif;letter-spacing:.13em;color:var(--text);cursor:pointer;pointer-events:auto;background:none;transition:background .18s,color .18s}
