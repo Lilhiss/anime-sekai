@@ -171,7 +171,7 @@ async function mpEndGame(){
     const meta=isSurvival?(p.eliminated?'Eliminated':'Survived'):isHP?(p.eliminated?'Eliminated':'Survived'):isSR?(p.score+' pt'+(p.score===1?'':'s')):'';
     const recapAvatarEl=getLobbyAvatarHTML(p.avatar||null,p.color,p.name[0].toUpperCase(),36);
     const recapAvatarStyled=recapAvatarEl.replace('class="lobby-player-avatar" style="','class="lb-avatar" style="width:36px;height:36px;'+(p.eliminated?'opacity:.5;':''));
-    const leftTag=hasLeft(p)&&!isMe?' <span style="display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:900;letter-spacing:.08em;vertical-align:middle;background:color-mix(in srgb,var(--text) 12%,transparent);color:var(--muted)">LEFT</span>':'';
+    const leftTag=hasLeft(p)&&!isMe?' <span style="display:inline-block;margin-left:6px;font-size:10px;font-weight:900;letter-spacing:.08em;vertical-align:middle;color:var(--muted)">LEFT</span>':'';
     row.innerHTML=`<div class="standing-pos">${pos}</div>${recapAvatarStyled}<div style="flex:1"><div class="lb-name">${p.name}${isMe?' (you)':''}${leftTag}</div><div class="lb-meta">${meta}</div></div>${rightCol}`;
     standings.appendChild(row);
   });

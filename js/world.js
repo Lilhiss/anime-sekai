@@ -384,8 +384,8 @@ P.fade=Object.assign({},DEF.fade,P.fade||{});delete P.fade.o;delete P.fade.b;
 const GD={wm:{x:50,y:72,s:1,r:0},cal:{x:50,y:58,s:1,r:0}};
 if(!P.style){P.g_cal={x:P.x,y:P.y,s:P.s,r:P.r};Object.assign(P,GD.wm);P.style='wm';}
 const setStyle=v=>{if(v===P.style)return;P['g_'+P.style]={x:P.x,y:P.y,s:P.s,r:P.r};Object.assign(P,P['g_'+v]||GD[v]);P.style=v;};
-const setDay=day=>{const n=new Date(),K=['','一','二','三','四','五','六','七','八','九'],k=v=>v<10?K[v]:(v>=20?K[Math.floor(v/10)]:'')+'十'+K[v%10];day=day||n.getDate();
-  const d=document.getElementById('lzWmD'),j=document.getElementById('lzWmK'),cd=document.getElementById('lzCalD');if(d)d.textContent=day;if(cd)cd.textContent=day;if(j)j.textContent=k(n.getMonth()+1)+'月'+k(day)+'日';
+const setDay=day=>{const n=new Date();day=day||n.getDate();
+  const d=document.getElementById('lzWmD'),cd=document.getElementById('lzCalD');if(d)d.textContent=day;if(cd)cd.textContent=day;
   const pv=document.getElementById('lzCalPrev'),pb=document.getElementById('lzCalPrevV');if(pv)pv.value=day;if(pb)pb.textContent=day;};setDay();
 let prevDay=0;document.addEventListener('input',e=>{if(e.target.id==='lzCalPrev'){prevDay=+e.target.value;setDay(prevDay);}},true);
 const $=i=>document.getElementById(i);const st=c.closest('.lz-stage');const ed=()=>st&&st.classList.contains('lz-editing');

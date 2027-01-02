@@ -263,7 +263,7 @@ async function deleteAccount(){
     goStep('landing');
     // Show a goodbye toast
     const toast=document.createElement('div');
-    toast.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--border2);color:var(--text);font-family:Nunito,sans-serif;font-size:14px;font-weight:700;padding:12px 24px;border-radius:99px;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.3)';
+    toast.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--border2);color:var(--text);font-family:Nunito,sans-serif;font-size:14px;font-weight:700;padding:12px 24px;border-radius:12px;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.3)';
     toast.textContent='Your account has been deleted. Goodbye! 👋';
     document.body.appendChild(toast);
     setTimeout(()=>toast.remove(),4000);
@@ -323,7 +323,7 @@ async function saveEditProfile(){
   updateNav();renderProfile();applyTheme();
   closeEditProfile();
   const toast=document.createElement('div');
-  toast.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;font-family:\'Lilita One\',cursive;font-size:14px;padding:12px 24px;border-radius:99px;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.3);animation:toastIn .3s ease;white-space:nowrap';
+  toast.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;font-family:\'Lilita One\',cursive;font-size:14px;padding:12px 24px;border-radius:12px;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.3);animation:toastIn .3s ease;white-space:nowrap';
   toast.textContent=newEmail?'Email added successfully! ✅':'Profile updated! ✅';
   document.body.appendChild(toast);
   setTimeout(()=>{toast.style.opacity='0';toast.style.transition='opacity .4s';setTimeout(()=>toast.remove(),400);},3000);

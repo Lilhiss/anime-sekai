@@ -123,13 +123,16 @@ function gmToggle(open){
   nav.inert=!open;
   st.querySelectorAll('.lz-plane,.lz-cap').forEach(el=>el.inert=open);
 }
+/* The menu stays open under its windows, and pages opened from it come back to it (see the goStep wrapper below). */
+let gmBack=false;
 function gmGo(to){
-  gmToggle(false);
   if(typeof to==='function'){to();return;}
   document.getElementById(to).style.display='flex';applyTheme();
 }
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'||!document.getElementById('lzStage').classList.contains('gm-open'))return;
+  const top=['howToPlayModal','privacyModal','termsModal','contactModal','submitQModal','submitSignInModal'].map(i=>document.getElementById(i)).find(m=>m&&m.style.display!=='none');
+  if(top){if(/^(howToPlay|privacy|terms)/.test(top.id))top.style.display='none';return;} /* a half-written form is never closed by Escape */
   gmToggle(false);document.getElementById('gmGlobe').focus();
 });
 
@@ -151,6 +154,12 @@ function enterWorld(){
   const orig=window.goStep;
   window.goStep=function(name){
     orig.apply(this,arguments);
+    if(name==='landing'){if(gmBack){gmBack=false;gmToggle(true);}}
+    else{
+      const open=document.getElementById('lzStage').classList.contains('gm-open');
+      gmBack=(open||gmBack)&&['library','credits','about'].includes(name);
+      gmToggle(false);
+    }
     document.body.classList.toggle('on-landing',name==='landing'||name==='world');
     lzSyncAuth();
     requestAnimationFrame(lzFit);
@@ -758,23 +767,12 @@ const SU_FMT={
   scene:{choose:null,  type:'scene'},   /* no MC scene questions exist */
   char:{choose:'char-mc',type:'char'}
 };
-const SU_FMT_D={
-  text:'A plain question about a series, a character or a moment — no image.',
-  scene:"A still from the episode — name the series, the moment or who's on screen.",
-  char:'A cropped portrait — name the character on screen.'
-};
 const SU_FMT_LABEL={text:'TEXT',scene:'SCENE',char:'CHARACTERS'};
 const SU_FMT_ICON={text:'ti-abc',scene:'ti-photo',char:'ti-user-square-rounded'};
 const SU_MODES=[
-  {id:'classic',emoji:'🎮',name:'Classic',sub:'RELAXED',
-   desc:'Answer at your own pace. Every correct answer is worth a flat point, there are no lives to lose and nothing to race to.',
-   tags:[['ti-coin','1 PT EACH'],['ti-heart-off','NO LIVES']]},
-  {id:'race',emoji:'🏁',name:'Score Race',sub:'SPEED',
-   desc:'The clock is the opponent. Fast answers are worth full points, slow ones pay less, and the run ends the moment you hit the target.',
-   tags:[['ti-bolt','SPEED SCORED'],['ti-flag','RACE TO TARGET']]},
-  {id:'survival',emoji:'❤️',name:'Survival',sub:'LIVES',
-   desc:'No question limit — only lives. Every wrong answer or timeout costs one, and the run ends when the last one goes.',
-   tags:[['ti-heart','LIVES AT STAKE'],['ti-infinity','NO QUESTION LIMIT']]}
+  {id:'classic',emoji:'🎮',name:'Classic',line:'Take your time'},
+  {id:'race',emoji:'🏁',name:'Score Race',line:'Fast answers score more'},
+  {id:'survival',emoji:'❤️',name:'Survival',line:'Last as long as you can'}
 ];
 let suFormat='text', suAnswerBy='choose', suModeI=0, suHl=null, suPending=[];
 
@@ -803,14 +801,12 @@ function suTotal(f){return suScope().reduce((a,t)=>a+suCountOf(t,f),0);}
 /* ── top pod ── */
 function suSyncAnswerBy(){
   const m=SU_FMT[suFormat];
-  const ch=document.getElementById('suAbChoose'), ty=document.getElementById('suAbType'), note=document.getElementById('suAbNote');
+  const ch=document.getElementById('suAbChoose'), ty=document.getElementById('suAbType');
   const chooseOK=!!m.choose;
   if(!chooseOK&&suAnswerBy==='choose')suAnswerBy='type';
   ch.classList.toggle('off',!chooseOK);
   ch.classList.toggle('on',suAnswerBy==='choose'&&chooseOK);
   ty.classList.toggle('on',suAnswerBy==='type');
-  note.textContent=chooseOK?"answering style doesn't change what's available"
-                           :'scene questions are typed only — no multiple-choice stills yet';
   selectedFormat=SU_FMT[suFormat][suAnswerBy]||SU_FMT[suFormat].type;
 }
 function suPickFormat(f){suFormat=f;suSyncAnswerBy();suSync();}
@@ -823,19 +819,10 @@ function suPickAnswerBy(v){
 function suModeStep(d){suModeI=(suModeI+d+SU_MODES.length)%SU_MODES.length;suSync();}
 function suPickMode(id){const i=SU_MODES.findIndex(m=>m.id===id);if(i>=0){suModeI=i;suSync();}}
 function suRenderModes(){
-  const m=suMode();
-  document.getElementById('suArtE').textContent=m.emoji;
-  document.getElementById('suArtN').textContent=m.name.toUpperCase();
-  document.getElementById('suModeIdx').textContent='MODE '+(suModeI+1)+' OF '+SU_MODES.length;
-  document.getElementById('suPips').innerHTML=SU_MODES.map((x,i)=>'<i class="'+(i===suModeI?'on':'')+'"></i>').join('');
-  document.getElementById('suModeT').textContent=m.name;
-  document.getElementById('suModeD').textContent=m.desc;
-  document.getElementById('suModeTags').innerHTML=m.tags.map(([ic,l])=>'<span class="su-mtag"><i class="ti '+ic+'"></i> '+l+'</span>').join('');
   document.getElementById('suThumbs').innerHTML=SU_MODES.map((x,i)=>
-    '<button class="su-thumb'+(i===suModeI?' on':'')+'" onclick="suPickMode(\''+x.id+'\')">'
-    +'<span class="su-thumb-e">'+x.emoji+'</span><span style="flex:1;min-width:0">'
-    +'<span class="su-thumb-t" style="display:block">'+x.name+'</span>'
-    +'<span class="su-thumb-s" style="display:block">'+(i===suModeI?'PLAYING':x.sub)+'</span></span></button>').join('');
+    '<button class="su-thumb'+(i===suModeI?' on':'')+'" aria-pressed="'+(i===suModeI)+'" onclick="suPickMode(\''+x.id+'\')">'
+    +'<span class="su-thumb-e">'+x.emoji+'</span><span class="su-thumb-c">'
+    +'<span class="su-thumb-t">'+x.name+'</span><span class="su-thumb-s">'+x.line+'</span></span></button>').join('');
 }
 
 /* ── footer dials (one slot is mode-dependent, one is always the clock) ── */
@@ -856,13 +843,13 @@ function suSetTarget(v){soloRaceTarget=v;suSync();}
 function suSetLives(v){selectedLives=v;suSync();}
 function suSetTimer(v){raceTimeLimit=v;suSync();}
 
-/* Selected-topic chips. Big sets (a genre pick can add 60) show the first few,
+/* Selected-topic chips. Big sets (a genre pick can add 60) show the first three,
    a "+N more" count and a Clear button so the footer doesn't swallow the screen. */
-const SU_CHIP_CAP=8;
+const SU_CHIP_CAP=5;
 function suSelChipsHTML(sel,all){
   const chip=t=>{
     const full=all.find(x=>x.key===t.key), n=full?suCountOf(full):0;
-    return '<span class="su-chip'+(n===0?' zero':'')+'">'+_suEsc(t.name)+' <span class="n">· '+n+'</span>'
+    return '<span class="su-chip'+(n===0?' zero':'')+'"'+(n===0?' title="No questions in this format"':'')+'>'+_suEsc(t.name)
       +'<button onclick="suToggle(\''+t.key+'\')" aria-label="Remove"><i class="ti ti-x" style="font-size:11px"></i></button></span>';
   };
   if(sel.length<=SU_CHIP_CAP)return sel.map(chip).join('');
@@ -886,37 +873,26 @@ function suFootSync(){
     : suSelChipsHTML(sel,all);
 
   const total=suTotal();
-  const counts=isGeneralSelected?[total]:sel.map(t=>{const f=all.find(x=>x.key===t.key);return f?suCountOf(f):0;});
-  const empties=counts.filter(n=>n===0).length;
-  const id=suMode().id;
-  const clock=raceTimeLimit+'s a question';
   let blocked=false, html='';
 
   if(!isGeneralSelected&&!sel.length){
     isGeneralSelected=true;
     document.getElementById('suGeneral')?.classList.add('on');
-    const tot=suTotal();
-    html='<i class="ti ti-player-play" style="font-size:13px;flex:none"></i><span>Drawing '+selectedQuestionLimit+' from '+tot+' questions · '+clock+'</span>';
+  } else if(!all.length){
+    blocked=true; /* topics still loading */
   } else if(total===0){
     blocked=true;
     const other=['text','scene','char'].filter(f=>f!==suFormat&&suTotal(f)>0).map(f=>'<b>'+(f==='char'?'Characters':f.charAt(0).toUpperCase()+f.slice(1))+'</b>');
     html='<i class="ti ti-alert-triangle" style="font-size:14px;color:#f87171;flex:none"></i><span>No <b>'+(SU_FMT_LABEL[suFormat].charAt(0)+SU_FMT_LABEL[suFormat].slice(1).toLowerCase())
-      +'</b> questions exist for '+(sel.length>1?'these topics':'this topic')+' yet — '
-      +(other.length?'switch to '+other.join(' or ')+', or ':'')+'add a topic that has some.</span>';
-  } else {
-    const scopeNote=empties?' · '+(counts.length-empties)+' of '+counts.length+' topics have questions':'';
-    html='<i class="ti ti-player-play" style="font-size:13px;flex:none"></i><span>'
-      +(id==='race' ? 'Racing to '+soloRaceTarget+' pts · '+clock
-       :id==='survival' ? selectedLives+(selectedLives===1?' life':' lives')+' · '+clock+' · '+total+' in the pool'
-       : 'Drawing '+selectedQuestionLimit+' from '+total+' questions · '+clock)
-      +scopeNote+'</span>';
+      +'</b> questions for '+(sel.length>1?'these topics':'this topic')+' yet. '
+      +(other.length?'Try '+other.join(' or ')+'.':'Pick another topic.')+'</span>';
   }
   note.className='su-note'+(blocked?' warn':'');
   note.innerHTML=html;
   const partsEl=document.getElementById('suParts');
   if(partsEl)partsEl.innerHTML=isGeneralSelected?'':partsRowHTML(sel,soloTopicParts,suFormat==='text'?suCountKey(suFormat):suFormat==='char'?'char':null,'suTogglePart');
   start.disabled=blocked;
-  start.innerHTML=blocked?'START':'START <span class="kbd">⏎</span>';
+  start.innerHTML='START';
 }
 
 function suSync(){
@@ -924,11 +900,8 @@ function suSync(){
   document.querySelectorAll('#suFmts .su-fmt').forEach(b=>{
     const f=b.dataset.f;
     b.classList.toggle('on',f===suFormat);
-    const c=b.querySelector('.su-fmt-c');
-    const n=suTotal(f);
-    c.textContent=suTopics().length?(n+' QUESTION'+(n===1?'':'S')):'—';
+    b.classList.toggle('none',suTopics().length>0&&suTotal(f)===0);
   });
-  document.getElementById('suFmtDesc').textContent=SU_FMT_D[suFormat];
   suRenderModes();suRenderDials();suFootSync();
   if(document.getElementById('suPicker').classList.contains('on'))suRenderTopics();
 }
@@ -938,7 +911,7 @@ function suOpenPicker(){
   document.getElementById('suPicker').classList.add('on');
   const b=document.getElementById('pkBadge');
   b.innerHTML='<i class="ti '+SU_FMT_ICON[suFormat]+'" style="font-size:13px"></i> '+SU_FMT_LABEL[suFormat];
-  document.getElementById('pkSub').textContent=suTopics().length+' ANIME · COUNTS FOLLOW THE FORMAT';
+  document.getElementById('pkSub').textContent=suTopics().length+' ANIME';
   suRenderTopics();
   const s=document.getElementById('suSearch');if(s)setTimeout(()=>s.focus(),30);
 }
@@ -952,7 +925,7 @@ function suRenderTopics(){
   const gen=document.getElementById('suGeneral');
   gen.classList.toggle('on',!!isGeneralSelected);
   document.getElementById('suGeneralC').textContent=all.length?all.reduce((a,t)=>a+suCountOf(t),0).toLocaleString():'';
-  document.getElementById('pkSub').textContent=all.length+' ANIME · COUNTS FOLLOW THE FORMAT';
+  document.getElementById('pkSub').textContent=all.length+' ANIME';
 
   if(!all.length){list.innerHTML='<div class="pk-pv-s">Loading topics…</div>';suPkFoot();return;}
   suRenderGenres();
@@ -1110,7 +1083,7 @@ function suEnter(){
   if(!selectedTopics.length)isGeneralSelected=true;
   suSyncAnswerBy();
   const st=(typeof dailyStreakInfo==='function')?dailyStreakInfo().streak:0;
-  const s=document.getElementById('suStreakN');if(s)s.textContent=st;
+  const s=document.getElementById('suStreakN');if(s){s.textContent=st;s.parentNode.style.display=+st>0?'':'none';}
   if(!suTopics().length&&typeof loadTopicsFromSupabase==='function'){
     Promise.resolve(loadTopicsFromSupabase()).then(suSync); // the counts can take longer than the timers below
     [400,1200,2600].forEach(ms=>setTimeout(suSync,ms));
@@ -1130,7 +1103,7 @@ function suStart(){
   selectedFormat=SU_FMT[suFormat][suAnswerBy]||SU_FMT[suFormat].type;
   const badge=document.getElementById('selectedTopicBadge');
   if(badge){
-    const pill=txt=>'<span style="display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);border:1px solid var(--border2);border-radius:99px;padding:5px 14px;font-size:12px;font-weight:800">'+_suEsc(txt)+'</span>';
+    const pill=txt=>'<span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800">'+_suEsc(txt)+'</span>';
     badge.innerHTML=isGeneralSelected?pill('🌐 General Anime'):(selectedTopics||[]).map(t=>pill(t.name)).join('');
     badge.style.display='flex';
   }

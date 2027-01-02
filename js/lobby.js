@@ -466,7 +466,7 @@ async function loadPublicLobbies(silent=false){
       const tag=full?'':(max-count===1?'1 SEAT LEFT':(lobby.status==='in_progress'?'IN PROGRESS':''));
       const lname=escHTML(lobby.lobby_name || (lobby.host_username ? lobby.host_username+"'s Lobby" : lobby.code));
       card.innerHTML=`<div class="mps-art"><i class="mps-paper"><b></b><u></u></i><i class="mps-rl"></i><i class="mps-rd"></i><span class="mps-tag">${modeName.toUpperCase()}</span><div class="mps-body"><span class="mps-emo">${modeEmoji[mode]||'🎮'}</span>
-        <span class="mpc-pill" style="background:${pill[0]}"><i class="ti ${pill[1]}"></i>${modeName.toUpperCase()}</span>
+        <span class="mpc-pill"><i class="ti ${pill[1]}"></i>${modeName.toUpperCase()}</span>
         <span class="mpc-name">${lname}</span>
         <span class="mpc-players"><i class="ti ti-users"></i>${count}/${max}${tag?` · ${tag}`:''}</span>
         ${full ? '<span class="mpc-join mpc-full">FULL</span>'
